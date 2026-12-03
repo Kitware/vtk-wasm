@@ -1,3 +1,74 @@
+## Update WebGPU textures in place when only pixel data changes
+
+__November 28, 2026__
+
+Editing the image of a `vtkTexture` in place and calling `Modified()` now updates what the WebGPU backend draws. New pixels are written into the existing GPU texture when its size, format, mip level count, sample count and usage are unchanged, which keeps bind groups valid and stops the GPU texture leak that occurred on every reload. See [vtk/vtk!14015](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14015) for details.
+
+## 9.7.20261129 is now available!
+
+__November 29, 2026__
+
+You can install the equivalent python wheel with the command
+
+```sh
+pip install "vtk==9.7.20261129.dev0" --extra-index-url https://wheels.vtk.org
+```
+
+The WASM bundle is available here:
+1. [vtk-9.7.20261129-wasm32-emscripten.tar.gz](https://gitlab.kitware.com/vtk/vtk/-/package_files/8415/download)
+2. [vtk-9.7.20261129-wasm64-emscripten.tar.gz](https://gitlab.kitware.com/vtk/vtk/-/package_files/8417/download)
+
+## Upload replaced point and cell arrays in the WebGPU polydata mapper
+
+__November 27, 2026__
+
+The WebGPU polydata mapper now tracks which array it wrote at each offset of an attribute buffer and re-uploads when a different array replaces the previous one, not just when the array's MTime changes. This fixes precomputed animations, where swapping in a same-size `vtkPoints` or data array built before the first render previously left the old values on screen. See [vtk/vtk!14013](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14013) for details.
+
+## Clear WebGPU attachments with render pass load operations
+
+__November 27, 2026__
+
+`vtkWebGPURenderer` now clears the color, selection-id and depth-stencil attachments through render pass load operations when a renderer erases a flat background over the whole window, instead of drawing a full-screen quad. You get noticeably lower GPU frame times at large window sizes, while gradient backgrounds, partial viewports, camera scissors and custom render passes still take the quad path and render identical images. See [vtk/vtk!14018](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14018) for details.
+
+## Render triangle strips with the WebGPU backend
+
+__November 27, 2026__
+
+The WebGPU backend now renders triangle strips in `vtkPolyDataMapper` and `vtkCompositePolyDataMapper`, so meshes produced by filters like `vtkStripper` no longer show holes. Strips are triangulated in the same compute pass as polygons and keep their cell id, which preserves cell data, hardware selection and wireframe edges; textures set through `vtkProperty::SetTexture()` are also honored now. See [vtk/vtk!13977](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/13977) for details.
+
+## Build WebGPU polydata shaders from Slang
+
+__November 25, 2026__
+
+`vtkWebGPUPolyDataMapper` can now build its shaders from a Slang program compiled at runtime by _RenderingSlang_, instead of its WGSL template. You opt in per prop through `vtkWebGPUShaderProperty` with `UseSlangOn()`, supply your own module with `SetSlangModule()` or `LoadSlangModule()`, and pick an implementation for an interface such as `IShaderHooks`, `IMaterial` or `ILightingModel` with `SetSlangSpecialization()`; `SetGlobalUseSlang()` or the `VTK_WEBGPU_SLANG=1` environment variable enables it everywhere. See [vtk/vtk!14017](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14017) for details.
+
+## Support tone mapping in the WebGPU backend
+
+__November 25, 2026__
+
+You can now apply `vtkToneMappingPass` with the WebGPU backend, which keeps bright highlights from PBR surfaces and environment lighting from clipping in the 8-bit color attachment. The pass moved out of _RenderingOpenGL2_ so both backends share it, and `TestToneMappingPass` renders against the same baseline on each. See [vtk/vtk!14031](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14031) for details.
+
+## Configure WebGPU transparency budgets from C++ and Python
+
+__November 24, 2026__
+
+You can now configure the initial A-buffer pool size, node-pool memory ceiling and per-pixel resolve limit for WebGPU transparency from both C++ and Python, with capacity changes refreshing buffer bindings and cached render bundles. Asynchronous feedback reports fragment loss and grows the pool within application and device limits, while `RenderWithCheckedDeepFramebuffer()` waits for that feedback and retries recoverable overflow before capture. See [vtk/vtk!14020](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14020) for details.
+
+## Allow expected error output in WebAssembly tests
+
+__November 24, 2026__
+
+The WebAssembly test harness now offers a per-test opt-in for expected error output, so tests like
+`TestShaderCompilationMessages` that deliberately log shader errors no longer fail prematurely.
+Logging stays enabled, and nonzero exits, JavaScript exceptions, and rejected promises still fail the test.
+See [vtk/vtk!14033](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14033) for details.
+
+## Fix growing state of unchanged data arrays during serialization
+
+__November 23, 2026__
+
+Serializing an unchanged data array no longer appends duplicate superclass names to its cached state. Previously, the state grew on every pass, so every unchanged array appeared modified and was re-sent at each update. See [vtk/vtk!14003](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14003) for details.
+
 ## 9.7.20261122 is now available!
 
 __November 22, 2026__
