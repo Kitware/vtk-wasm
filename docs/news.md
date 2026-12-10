@@ -1,3 +1,53 @@
+## Improve superclass resolution for serialized data arrays
+
+__December 07, 2026__
+
+The serialization handler for `vtkDataArray` now builds the superclass names of concrete arrays such as `vtkFloatArray` more reliably. A new test also covers the common case where data arrays are reached as children of a render window rather than as direct children of the root object. See [vtk/vtk!14116](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14116) for details.
+
+## Fix dark rims showing through points rendered as spheres with the WebGPU backend
+
+__December 06, 2026__
+
+Points rendered as spheres no longer leak the dark rims of occluded spheres through the ones in front when using the WebGPU backend. The coincident topology offset now derives its slope from the rasterized depth, as OpenGL's polygon offset does, so NaN depths from helper invocations in discarded fragments no longer corrupt neighboring pixels. See [vtk/vtk!14140](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14140) for details.
+
+## Speed up volume rendering with the WebGPU ray cast mapper
+
+__December 06, 2026__
+
+`vtkWebGPUVolumeRayCastMapper` now renders faster through shader specialization with cached pipelines, GPU-side cell classification, empty-space skipping at fixed sample distances and in MIP/MinIP, gradient computation only when gradient opacity is enabled, and a single whole-volume 3D texture for volumes that fit in `BrickPoolSizeMB`. Images are unchanged, and shaded, MIP, transfer function edit and time series cases now match or beat the OpenGL mapper. See [vtk/vtk!14055](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14055) for details.
+
+## 9.7.20261206 is now available!
+
+__December 06, 2026__
+
+You can install the equivalent python wheel with the command
+
+```sh
+pip install "vtk==9.7.20261206.dev0" --extra-index-url https://wheels.vtk.org
+```
+
+The WASM bundle is available here:
+1. [vtk-9.7.20261206-wasm32-emscripten.tar.gz](https://gitlab.kitware.com/vtk/vtk/-/package_files/8442/download)
+2. [vtk-9.7.20261206-wasm64-emscripten.tar.gz](https://gitlab.kitware.com/vtk/vtk/-/package_files/8446/download)
+
+## Volume render hyper tree grids and overlapping AMR with WebGPU
+
+__December 04, 2026__
+
+You can now volume render `vtkHyperTreeGrid` and `vtkOverlappingAMR` datasets with the new `vtkWebGPUHyperTreeGridMapper`, which converts the input into a GPU friendly brick structure and raymarches it in a compute shader. The implementation follows the ExaBricks approach from Wald et al., 2020, with a manually built BVH since WebGPU offers no ray tracing acceleration. See [vtk/vtk!14088](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14088) for details.
+
+## Pass WebGPU Slang lights to SlangKit as physical irradiance
+
+__December 01, 2026__
+
+VTK now passes lights to SlangKit as physical irradiance (`LightSample.irradiance`) instead of radiance, so Phong, Lambert, and Cook-Torrance lighting models all agree on brightness. Default rendering looks the same, but if you wrote a custom `ILightingModel` that reads `light.radiance`, rename the field to `light.irradiance` and divide the diffuse term by π. See [vtk/vtk!14094](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14094) for details.
+
+## Fix edge opacity, edge flags and edge color in the WebGPU backend
+
+__December 01, 2026__
+
+Surface and wireframe rendering in the WebGPU backend now honors edge opacity and polygon edge flags, including for composite meshes and later flag updates. Ordinary surface edges now use the requested color with pixel coverage matching OpenGL, while edges rendered as tubes keep their lighting. See [vtk/vtk!14084](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14084) for details.
+
 ## Update WebGPU textures in place when only pixel data changes
 
 __November 28, 2026__
