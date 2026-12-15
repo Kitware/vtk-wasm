@@ -44,24 +44,44 @@ function getClassNamesPerModule(headerList) {
   return classNamesMap;
 }
 
+// Reason codes from ignore_reasons.json for classes that are not meant to be serialized.
+// These classes do not count against a module's coverage.
+const NOT_APPLICABLE_REASONS = new Set([
+  "deprecated",
+  "is-internal",
+  "is-redundant",
+  "not-vtk-object",
+  "serialization-infrastructure",
+]);
+
 class ModuleCoverageStatistics {
-  constructor(moduleName, autoClasses, manualClasses, ignoreClasses) {
+  constructor(moduleName, autoClasses, manualClasses, ignoreClasses, ignoreReasons) {
     this.moduleName = moduleName;
     this.autoClasses = autoClasses;
     this.ignoreClasses = ignoreClasses;
     this.manualClasses = manualClasses;
+    this.ignoreReasons = ignoreReasons;
   }
 
   get completedCount() {
     return this.autoClasses.length + this.manualClasses.length;
   }
 
+  get notApplicableCount() {
+    return this.ignoreClasses.filter((className) =>
+      NOT_APPLICABLE_REASONS.has(this.ignoreReasons.get(className)?.code)).length;
+  }
+
   get totalCount() {
     return this.autoClasses.length + this.ignoreClasses.length + this.manualClasses.length;
   }
 
+  get applicableCount() {
+    return this.totalCount - this.notApplicableCount;
+  }
+
   get coveragePercent() {
-    return this.totalCount > 0 ? 100.0 * (this.autoClasses.length + this.manualClasses.length) / this.totalCount : 0;
+    return this.applicableCount > 0 ? 100.0 * this.completedCount / this.applicableCount : 0;
   }
 }
 
@@ -70,12 +90,51 @@ async function fetchHeaderList(url) {
   return normalizeHeaderList((await response.text()).split("\n"));
 }
 
+/**
+ * Fetches ignore_reasons.json and returns the reason of each ignored class, keyed by module.
+ *
+ * @param {string} url - URL of ignore_reasons.json.
+ * @returns {Promise<Map<string, Map<string, {code: string, description: string, note: string}>>>}
+ *   For each module name, a map from class name to its reason code, the code's description and
+ *   an optional note. Empty when the file cannot be fetched or parsed, because older VTK versions
+ *   do not have it.
+ */
+async function fetchIgnoreReasons(url) {
+  const reasonsPerModule = new Map();
+  let ignoreReasons;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      return reasonsPerModule;
+    }
+    ignoreReasons = await response.json();
+  } catch (error) {
+    console.warn(`Failed to load ${url}`, error);
+    return reasonsPerModule;
+  }
+
+  const descriptions = ignoreReasons?.reasons || {};
+  for (const [headerFileName, entry] of Object.entries(ignoreReasons?.headers || {})) {
+    const moduleName = getModuleNameFromHeaderFileName(headerFileName);
+    if (!reasonsPerModule.has(moduleName)) {
+      reasonsPerModule.set(moduleName, new Map());
+    }
+    reasonsPerModule.get(moduleName).set(getClassNameFromHeaderFileName(headerFileName), {
+      code: entry.reason,
+      description: descriptions[entry.reason] || "",
+      note: entry.note || "",
+    });
+  }
+  return reasonsPerModule;
+}
+
 export async function getModuleCoverage() {
-  const [autoHeaderList, ignoreHeaderList, manualHeaderList] = await Promise.all([
+  const [autoHeaderList, ignoreHeaderList, manualHeaderList, ignoreReasonsMap] = await Promise.all([
     // use github because gitlab.kitware.com raw url needs cors proxy which over-complicates the code.
     fetchHeaderList("https://raw.githubusercontent.com/Kitware/VTK/refs/heads/master/Utilities/Marshalling/VTK_MARSHALAUTO.txt"),
     fetchHeaderList("https://raw.githubusercontent.com/Kitware/VTK/refs/heads/master/Utilities/Marshalling/ignore.txt"),
     fetchHeaderList("https://raw.githubusercontent.com/Kitware/VTK/refs/heads/master/Utilities/Marshalling/VTK_MARSHALMANUAL.txt"),
+    fetchIgnoreReasons("https://raw.githubusercontent.com/Kitware/VTK/refs/heads/master/Utilities/Marshalling/ignore_reasons.json"),
   ]);
 
   const autoMap = getClassListPerModule(autoHeaderList);
@@ -92,7 +151,8 @@ export async function getModuleCoverage() {
         moduleName,
         autoMap.get(moduleName) || [],
         manualMap.get(moduleName) || [],
-        ignoreMap.get(moduleName) || []
+        ignoreMap.get(moduleName) || [],
+        ignoreReasonsMap.get(moduleName) || new Map()
       )
     );
   }
