@@ -21,41 +21,6 @@ import LatestNews from "../../components/LatestNews.astro";
 ## Get it
 
 <Tabs syncKey="language">
-<TabItem label="TypeScript">
-
-```sh
-npm i @kitware/vtk-wasm && npx vtk-wasm gen-types --url https://raw.githack.com/Kitware/vtk-wasm/dist/latest/vtk-wasm32-emscripten.tar.gz
-```
-
-```ts title="viewer.ts"
-import { loadAsync, type StandaloneSession } from "@kitware/vtk-wasm";
-
-const runtime = await loadAsync({
-  url: "https://raw.githack.com/Kitware/vtk-wasm/dist/latest/vtk-wasm32-emscripten.tar.gz",
-  rendering: "webgl", // or "webgpu"
-});
-const session: StandaloneSession = runtime.createStandaloneSession();
-const vtk = session.vtk;
-
-const cone = vtk.vtkConeSource({ resolution: 32 });
-const mapper = vtk.vtkPolyDataMapper();
-mapper.setInputConnection(cone.getOutputPort());
-
-const actor = vtk.vtkActor({ mapper });
-const renderer = vtk.vtkRenderer();
-renderer.addActor(actor);
-
-const canvasSelector = session.registerCanvas("!vtk-canvas", canvas);
-const interactor = vtk.vtkWebAssemblyRenderWindowInteractor({ canvasSelector });
-const window = vtk.vtkWebAssemblyOpenGLRenderWindow({ interactor, canvasSelector });
-window.addRenderer(renderer);
-await window.render();
-interactor.start();
-```
-
-Types match the bundle you load. [Read the TypeScript guide →](/vtk-wasm/guide/js/typescript/)
-
-</TabItem>
 <TabItem label="JavaScript">
 
 ```sh
@@ -89,6 +54,41 @@ interactor.start();
 ```
 
 Works with any bundler, or none. [Read the JavaScript guide →](/vtk-wasm/guide/js/loading/)
+
+</TabItem>
+<TabItem label="TypeScript">
+
+```sh
+npm i @kitware/vtk-wasm && npx vtk-wasm gen-types --url https://raw.githack.com/Kitware/vtk-wasm/dist/latest/vtk-wasm32-emscripten.tar.gz
+```
+
+```ts title="viewer.ts"
+import { loadAsync, type StandaloneSession } from "@kitware/vtk-wasm";
+
+const runtime = await loadAsync({
+  url: "https://raw.githack.com/Kitware/vtk-wasm/dist/latest/vtk-wasm32-emscripten.tar.gz",
+  rendering: "webgl", // or "webgpu"
+});
+const session: StandaloneSession = runtime.createStandaloneSession();
+const vtk = session.vtk;
+
+const cone = vtk.vtkConeSource({ resolution: 32 });
+const mapper = vtk.vtkPolyDataMapper();
+mapper.setInputConnection(cone.getOutputPort());
+
+const actor = vtk.vtkActor({ mapper });
+const renderer = vtk.vtkRenderer();
+renderer.addActor(actor);
+
+const canvasSelector = session.registerCanvas("!vtk-canvas", canvas);
+const interactor = vtk.vtkWebAssemblyRenderWindowInteractor({ canvasSelector });
+const window = vtk.vtkWebAssemblyOpenGLRenderWindow({ interactor, canvasSelector });
+window.addRenderer(renderer);
+await window.render();
+interactor.start();
+```
+
+Types match the bundle you load. [Read the TypeScript guide →](/vtk-wasm/guide/js/typescript/)
 
 </TabItem>
 <TabItem label="C++">
