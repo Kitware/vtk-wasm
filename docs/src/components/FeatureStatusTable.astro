@@ -1,0 +1,56 @@
+---
+// Lists the features of one version group of src/data/features.json.
+import featuresData from "../data/features.json";
+
+interface Props {
+  /** Key of the group in `featureVersionGroups`, e.g. `planned`. */
+  versionGroup: string;
+}
+
+const { versionGroup } = Astro.props;
+const features = featuresData.featureVersionGroups[versionGroup]?.features ?? [];
+const rows = features.map((entry) => Object.values(entry)[0]);
+---
+
+<table class="feature-status">
+  <thead>
+    <tr>
+      <th>Feature</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      rows.map((row) => (
+        <tr>
+          <td>{row.description}</td>
+          <td>
+            {row.status === "implemented" ? (
+              <>
+                ✓<br />
+                <small>{row.version || "—"}</small>
+              </>
+            ) : row.status === "na" || String(row.version).toLowerCase() === "na" ? (
+              "⊘"
+            ) : row.status === "planned" ? (
+              "WIP"
+            ) : (
+              "—"
+            )}
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style>
+  .feature-status {
+    display: table;
+    width: 100%;
+  }
+  .feature-status th,
+  .feature-status td {
+    text-align: center;
+  }
+</style>

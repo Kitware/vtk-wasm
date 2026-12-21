@@ -1,0 +1,45 @@
+---
+title: "VTK.wasm viewer data format"
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import Snippet from "../../../../components/Snippet.astro";
+
+The viewer loads a scene from a single `.wazex` file. In trame, the `vtklocal.LocalView` widget writes one with `save(file_name)`. The trame examples below export their scene when run with `--export`, and the HTML pages show it with the viewer.
+
+<Tabs>
+<TabItem label="Clipping (export)">
+
+<Snippet file="examples/trame/widget/clip.py" region="export" lang="py" />
+
+</TabItem>
+<TabItem label="Clipping (html)">
+
+<Snippet file="docs/public/demo/viewer-starfighter.html" />
+
+</TabItem>
+<TabItem label="Picking (export)">
+
+<Snippet file="examples/trame/picking/pick.py" region="export" lang="py" />
+
+</TabItem>
+<TabItem label="Picking (html)">
+
+<Snippet file="docs/public/demo/viewer-porsche.html" />
+
+</TabItem>
+</Tabs>
+
+<div style="width: 100%; height: 25vh; border-radius: 12px; overflow: hidden; margin: 1rem 0;">
+<iframe src="/vtk-wasm/demo/viewer-starfighter.html" style="width: 100%; height: 100%; border: none;">
+</iframe>
+</div>
+
+[Full Screen Viewer](/vtk-wasm/demo/viewer-starfighter.html)
+
+<div style="width: 100%; height: 25vh; border-radius: 12px; overflow: hidden; margin: 1rem 0;">
+<iframe src="/vtk-wasm/demo/viewer-porsche.html" style="width: 100%; height: 100%; border: none;">
+</iframe>
+</div>
+
+[Full Screen Viewer](/vtk-wasm/demo/viewer-porsche.html)

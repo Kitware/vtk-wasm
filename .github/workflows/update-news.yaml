@@ -40,7 +40,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/news.md
+          git add docs/src/content/docs/news.md
           if git diff --cached --quiet; then
             echo "No changes to news.md"
             exit 0
@@ -51,4 +51,4 @@ jobs:
           git push origin "$BRANCH"
           gh pr create --base main --head "$BRANCH" \
             --title "docs: update news" \
-            --body "Auto-generated news update for docs/news.md. Please review before merging."
+            --body "Auto-generated news update for docs/src/content/docs/news.md. Please review before merging."

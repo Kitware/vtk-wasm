@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Draft docs/news.md changelog entries from recently merged VTK MRs.
+"""Draft docs/src/content/docs/news.md changelog entries from recently merged VTK MRs.
 
 Fetches merged MRs from the vtk/vtk GitLab project, filters them to the
 topics tracked in the WASM changelog (wasm, webgl2, webgpu, serialization /
 marshalling), asks an LLM to paraphrase each one into a tone-compliant entry
-matching the existing style of docs/news.md, and inserts the drafted
-entries into news.md sorted by the MR's merged date, in the correct
-chronological slot among the existing release headings and content entries -
-for human review.
+matching the existing style of docs/src/content/docs/news.md, and adds the drafted
+entries to news.md under the month of the MR's merged date - for human review.
+The LLM skips MRs that only change tests, CI or formatting, and MRs that
+already have an entry are not drafted again.
 
 This script never commits on its own and never invents MR numbers or links -
 each entry is generated from, and linked to, the single MR it was drafted
@@ -39,8 +39,9 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from news_md import NEWS_PATH, add_entries, entry_date
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-NEWS_PATH = REPO_ROOT / "docs" / "news.md"
 GITLAB_HOST = "gitlab.kitware.com"
 PROJECT_PATH = "vtk/vtk"
 
@@ -50,7 +51,8 @@ ANTHROPIC_MODEL = "claude-opus-5"
 # first, falling back to the MR title when labels don't carry the topic.
 TOPIC_KEYWORDS = ("wasm", "webgl2", "webgpu", "serdes", "serialization", "marshalling", "marshaling")
 
-_HEADING_RE = re.compile(r"^## .+$", re.MULTILINE)
+# What the LLM answers for an MR that does not deserve an entry (see TONE_RULES).
+SKIP_ANSWER = "SKIP"
 
 TONE_RULES = """\
 Tone rules for VTK.wasm changelog entries (follow exactly):
@@ -67,18 +69,20 @@ Tone rules for VTK.wasm changelog entries (follow exactly):
 7. The date line uses the MR's merged date, formatted exactly as __Month DD, YYYY__ (zero-padded day,
    e.g. __September 08, 2026__).
 8. The heading is a short, specific, active-voice title for the change (no trailing period).
+9. If the merge request only changes VTK's own tests, CI, build scripts or code formatting, with no
+   effect on what VTK.wasm users can do or see, output exactly SKIP and nothing else.
 
 Few-shot examples of the exact target style, drawn from the existing changelog:
 
 ---
-## Support vtkLODProp3D in webgl2 backend
+### Support vtkLODProp3D in webgl2 backend
 
 __September 19, 2026__
 
 You can now use the `vtkLODProp3D` class for level-of-detail rendering with the webgl2
 backend.
 ---
-## Enable serdes for a selection of classes in RenderingCore and RenderingImage modules
+### Enable serdes for a selection of classes in RenderingCore and RenderingImage modules
 
 __September 08, 2026__
 
@@ -88,7 +92,7 @@ You can now serialize classes in VTK::RenderingCore:
 2. vtkAssemblyPaths
 3. vtkAvatar
 ---
-## Fix deserialization of composite data display attributes
+### Fix deserialization of composite data display attributes
 
 __September 08, 2026__
 
@@ -96,7 +100,7 @@ The deserialization of `vtkCompositeDataDisplayAttributes` now works as expected
 state changes in per-block display attributes, such as block visibility, were not applied correctly.
 See [vtk/vtk!13653](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/13653) for details.
 ---
-## Fix rendering of thick lines in vtkGlyph3DMapper under webgl2 backend
+### Fix rendering of thick lines in vtkGlyph3DMapper under webgl2 backend
 
 __September 10, 2026__
 
@@ -104,7 +108,7 @@ The vtkGlyph3DMapper now features improved rendering of lines >1px in the webgl2
 See [vtk/vtk!13672](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/13672) for details.
 ---
 
-Output ONLY the entry as markdown: a "## Title" heading line, a blank line, the
+Output ONLY the entry as markdown: a "### Title" heading line, a blank line, the
 "__Month DD, YYYY__" date line, a blank line, then the body. No preamble, no
 commentary, no code fences around the whole thing.
 """
@@ -341,92 +345,12 @@ invent a different MR number or URL.
 
 
 # ---------------------------------------------------------------------------
-# news.md insertion
-# ---------------------------------------------------------------------------
-
-_DATE_LINE_RE = re.compile(r"^__([A-Z][a-z]+ \d+, \d{4})__$", re.MULTILINE)
-
-
-def _parse_block_date(block_text: str) -> datetime | None:
-    """Parse the '__Month DD, YYYY__' date line inside a heading block."""
-    m = _DATE_LINE_RE.search(block_text)
-    if not m:
-        return None
-    try:
-        return datetime.strptime(m.group(1), "%B %d, %Y").replace(tzinfo=timezone.utc)
-    except ValueError:
-        return None
-
-
-def parse_blocks(text: str) -> list[dict]:
-    """Split `text` into top-level '## ...' blocks, each with its start offset
-    and date (parsed from its own '__Month DD, YYYY__' line, if present).
-    """
-    headings = list(_HEADING_RE.finditer(text))
-    blocks = []
-    for i, m in enumerate(headings):
-        start = m.start()
-        end = headings[i + 1].start() if i + 1 < len(headings) else len(text)
-        blocks.append({"start": start, "date": _parse_block_date(text[start:end])})
-    return blocks
-
-
-def find_insertion_offset(blocks: list[dict], entry_date: datetime, text_len: int) -> int:
-    """Where `entry_date` belongs among `blocks`, keeping the file's overall
-    descending-date order intact: immediately before the first block whose
-    date is older than `entry_date` (or whose date can't be parsed - safer to
-    stop there than to insert inside an unrecognized block). If every block
-    is newer than or equal to `entry_date`, insert at end of file.
-    """
-    for block in blocks:
-        if block["date"] is None or block["date"] < entry_date:
-            return block["start"]
-    return text_len
-
-
-def insert_entries(news_path: Path, entries: list[tuple[datetime, str]], dry_run: bool) -> None:
-    """Insert (date, entry_markdown) pairs into news.md in the correct
-    chronological slot, rather than always dumping them below the newest
-    heading - a heading's position doesn't guarantee it's newer than every
-    entry being drafted (e.g. several daily release packages can land on the
-    same day, or a merge can land the day *before* the latest release).
-    """
-    if not entries:
-        print("No matching MRs found for this window - nothing to draft.", file=sys.stderr)
-        return
-
-    # Newest first, so entries sharing a target slot keep descending order.
-    entries = sorted(entries, key=lambda e: e[0], reverse=True)
-
-    if dry_run:
-        print("\n\n".join(text for _, text in entries) + "\n")
-        return
-
-    text = news_path.read_text(encoding="utf-8")
-    blocks = parse_blocks(text)
-
-    groups: dict[int, list[str]] = {}
-    for date, entry_text in entries:
-        offset = find_insertion_offset(blocks, date, len(text))
-        groups.setdefault(offset, []).append(entry_text)
-
-    # Insert highest offset first so earlier offsets stay valid as we go.
-    for offset in sorted(groups, reverse=True):
-        chunk = "".join(t + "\n\n" for t in groups[offset])
-        text = text[:offset] + chunk + text[offset:]
-
-    news_path.write_text(text, encoding="utf-8")
-    print(f"Inserted {len(entries)} drafted entries into {news_path.relative_to(REPO_ROOT)}",
-          file=sys.stderr)
-
-
-# ---------------------------------------------------------------------------
 # Main orchestration
 # ---------------------------------------------------------------------------
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Draft docs/news.md changelog entries from recently merged VTK MRs."
+        description="Draft docs/src/content/docs/news.md changelog entries from recently merged VTK MRs."
     )
     parser.add_argument("--dry-run", action="store_true",
                          help="Print drafted entries without modifying news.md")
@@ -452,6 +376,11 @@ def main():
     topical = [mr for mr in mrs if matches_topic(mr)]
     print(f"  {len(topical)} match tracked topics ({', '.join(TOPIC_KEYWORDS)})", file=sys.stderr)
 
+    # Overlapping windows across runs would otherwise draft an MR twice.
+    announced = set(re.findall(r"/merge_requests/(\d+)", NEWS_PATH.read_text(encoding="utf-8")))
+    topical = [mr for mr in topical if str(mr.get("iid")) not in announced]
+    print(f"  {len(topical)} not yet in news.md", file=sys.stderr)
+
     if not topical:
         print("No topical MRs found - nothing to draft.", file=sys.stderr)
         return
@@ -474,12 +403,27 @@ def main():
     for mr in topical:
         print(f"  Drafting entry for !{mr.get('iid')}: {mr.get('title')}", file=sys.stderr)
         entry = draft_entry(client, mr)
-        if entry:
-            entries.append((mr["_merged_at_dt"], entry))
-        else:
+        if entry == SKIP_ANSWER:
+            print(f"  Skipped !{mr.get('iid')}: tests, CI or formatting only", file=sys.stderr)
+            continue
+        if not entry:
             print(f"  WARNING: empty draft for !{mr.get('iid')}, skipping", file=sys.stderr)
+            continue
+        try:
+            entry_date(entry)
+        except ValueError as error:
+            print(f"  WARNING: unusable draft for !{mr.get('iid')}, skipping: {error}", file=sys.stderr)
+            continue
+        entries.append(entry)
 
-    insert_entries(NEWS_PATH, entries, args.dry_run)
+    if not entries:
+        print("No entries drafted.", file=sys.stderr)
+    elif args.dry_run:
+        print("\n\n".join(entries))
+    else:
+        add_entries(entries)
+        print(f"Added {len(entries)} drafted entries to {NEWS_PATH.relative_to(REPO_ROOT)}",
+              file=sys.stderr)
 
 
 if __name__ == "__main__":

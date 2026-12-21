@@ -1,0 +1,12 @@
+/* Kitware VTK brand blue as the Starlight accent. */
+:root {
+  --sl-color-accent-low: #c9dbf7;
+  --sl-color-accent: #004ab9;
+  --sl-color-accent-high: #002a6b;
+}
+
+:root[data-theme="dark"] {
+  --sl-color-accent-low: #0b2350;
+  --sl-color-accent: #8db7f7;
+  --sl-color-accent-high: #d6e5fc;
+}

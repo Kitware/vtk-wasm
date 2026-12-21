@@ -1,0 +1,78 @@
+---
+// Lists the VTK.wasm bundles mirrored on the `dist` branch, read from its
+// manifest at build time: the latest dev build, then every release.
+const MANIFEST_URL = "https://raw.githubusercontent.com/Kitware/vtk-wasm/dist/manifest.json";
+
+const response = await fetch(MANIFEST_URL);
+if (!response.ok) {
+  throw new Error(`Could not fetch ${MANIFEST_URL}: ${response.status}`);
+}
+const manifest = await response.json();
+
+const compareVersions = (a, b) => {
+  const [pa, pb] = [a, b].map((v) => v.split(".").map(Number));
+  return pa.map((n, i) => n - pb[i]).find((d) => d !== 0) ?? 0;
+};
+
+const dev = {
+  version: manifest.latest.wasm32.version,
+  bundles: manifest.latest,
+  pip: `pip install "vtk==${manifest.latest.wasm32.version}.dev0" --extra-index-url https://wheels.vtk.org`,
+};
+const releases = Object.keys(manifest.releases)
+  .sort(compareVersions)
+  .reverse()
+  .map((version) => ({
+    version,
+    bundles: manifest.releases[version],
+    pip: `pip install "vtk==${version}"`,
+  }));
+const sections = [
+  { title: "Latest dev build", rows: [dev] },
+  { title: "Releases", rows: releases },
+];
+---
+
+{
+  sections.map(({ title, rows }) => (
+    <>
+      <h2>{title}</h2>
+      <table class="downloads">
+        <thead>
+          <tr>
+            <th>Version</th>
+            <th>VTK.wasm bundle</th>
+            <th>Python wheel</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ version, bundles, pip }) => (
+            <tr>
+              <td>{version}</td>
+              <td>
+                {["wasm32", "wasm64"]
+                  .filter((arch) => bundles[arch])
+                  .map((arch, i) => (
+                    <>
+                      {i > 0 && " · "}
+                      <a href={bundles[arch].urls.raw}>{arch}</a>
+                    </>
+                  ))}
+              </td>
+              <td>
+                <code>{pip}</code>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  ))
+}
+
+<style>
+  .downloads {
+    display: table;
+    width: 100%;
+  }
+</style>

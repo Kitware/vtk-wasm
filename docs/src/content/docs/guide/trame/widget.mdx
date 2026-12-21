@@ -1,0 +1,49 @@
+---
+title: "VTK 3D Widgets with VTK.wasm and trame"
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import Snippet from "../../../../components/Snippet.astro";
+
+A VTK 3D widget lets you drive a filter by interacting with the 3D view. This example clips a dataset with a plane widget that runs in the browser.
+
+![Clip Plane Widget](/vtk-wasm/assets/images/trame/clip.png)
+
+<Tabs>
+<TabItem label="VTK 3D widget">
+
+<Snippet file="examples/trame/widget/clip.py" region="widget" lang="py" />
+
+</TabItem>
+<TabItem label="Trame widget">
+
+<Snippet file="examples/trame/widget/clip.py" region="trameWidget" lang="py" />
+
+</TabItem>
+<TabItem label="State change">
+
+<Snippet file="examples/trame/widget/clip.py" region="trameChange" lang="py" />
+
+</TabItem>
+<TabItem label="Full code (clip.py)">
+
+<Snippet file="examples/trame/widget/clip.py" lang="py" />
+
+</TabItem>
+<TabItem label="requirements.txt">
+
+<Snippet file="examples/trame/widget/requirements.txt" />
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+1. `view.register_vtk_object(widget)` creates the widget in the browser too, with its interactive behavior, and returns its id there.
+2. `view.listeners` copies values from browser-side objects into trame state when VTK events fire. It is a nested dictionary:
+   - The first level is the id of the object to observe.
+   - The second level is a VTK event name, such as `InteractionEvent`.
+   - The third level is the trame state variable to write. Its value is a dictionary whose entries are paths into the object's state, such as `(wasm_id, "WidgetRepresentation", "Origin")`. A path of just `(wasm_id,)` gives the object's full state.
+3. A `@change` handler on that state variable applies the values to the filter on the server and updates the view.
+
+The [full example](https://github.com/Kitware/vtk-wasm/tree/main/examples/trame/widget) is on GitHub.

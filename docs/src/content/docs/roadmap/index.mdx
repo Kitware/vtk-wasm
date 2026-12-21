@@ -1,0 +1,24 @@
+---
+title: "Feature Status"
+---
+
+import FeatureStatusTable from "../../../components/FeatureStatusTable.astro";
+
+These tables track VTK.wasm features by the version that ships them. For which VTK classes JavaScript can use, see [Module Availability](/vtk-wasm/roadmap/modules/).
+
+## Planned in next release
+<FeatureStatusTable versionGroup="planned" />
+
+## Released in weekly dev binaries
+<FeatureStatusTable versionGroup="implemented-in-9.7.YYYYMMDD.dev0" />
+
+## Released in 9.7.x
+<FeatureStatusTable versionGroup="implemented-in-9.7.x" />
+
+## Released in 9.6.x
+<FeatureStatusTable versionGroup="implemented-in-9.6.x" />
+
+## Released in 9.5.x
+<FeatureStatusTable versionGroup="implemented-in-9.5.x" />
+
+To add a feature, [open a pull request](https://github.com/Kitware/vtk-wasm/compare) that edits [features.json](https://github.com/Kitware/vtk-wasm/blob/main/docs/src/data/features.json).

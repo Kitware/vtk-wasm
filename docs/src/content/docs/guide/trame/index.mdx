@@ -1,0 +1,57 @@
+---
+title: "VTK.wasm in Python with trame"
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import Snippet from "../../../../components/Snippet.astro";
+
+[trame](https://kitware.github.io/trame/) builds interactive web applications in plain Python. Its [trame-vtklocal](https://pypi.org/project/trame-vtklocal/) package provides a widget that renders a VTK render window in the browser with VTK.wasm, while your VTK pipeline stays in Python.
+
+## Install
+
+Create a virtual environment, here with [uv](https://docs.astral.sh/uv/), and install VTK, trame and the VTK.wasm widget:
+
+```sh
+uv venv -p 3.10
+source .venv/bin/activate  # on Windows: .venv\Scripts\activate
+
+uv pip install "vtk>=9.6" --index-url https://wheels.vtk.org --prerelease=allow
+uv pip install "trame>=3.12" trame-vuetify "trame-vtklocal>=0.16"
+```
+
+## A first application
+
+This application shows a cone and lets you change its resolution and opacity.
+
+![Cone app](/vtk-wasm/assets/images/trame/cone.png)
+
+<Tabs>
+<TabItem label="Trame widget">
+
+<Snippet file="examples/trame/simple/cone.py" region="widget" lang="py" />
+
+</TabItem>
+<TabItem label="VTK setup">
+
+<Snippet file="examples/trame/simple/cone.py" region="vtk" lang="py" />
+
+</TabItem>
+<TabItem label="Full code (cone.py)">
+
+<Snippet file="examples/trame/simple/cone.py" lang="py" />
+
+</TabItem>
+<TabItem label="requirements.txt">
+
+<Snippet file="examples/trame/simple/requirements.txt" />
+
+</TabItem>
+</Tabs>
+
+Pass your `vtkRenderWindow` to the `vtklocal.LocalView` widget. Its most useful methods are:
+
+- **`update(push_camera=False)`** sends the render window's current state to the browser.
+- **`update_throttle(push_camera=False)`** does the same, at most `rate` times per second. Set the rate with `view.update_throttle.rate = 15`, or with `throttle_rate=20` in the constructor.
+- **`reset_camera(renderer_or_render_window=None)`** resets the camera in the browser.
+
+The [full example](https://github.com/Kitware/vtk-wasm/tree/main/examples/trame/simple) is on GitHub.

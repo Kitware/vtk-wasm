@@ -1,0 +1,158 @@
+---
+title: "Adding VTK.wasm to a Project"
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import Snippet from "../../../../components/Snippet.astro";
+
+There are two ways to add VTK.wasm to a web project. Both end with a call to [`loadAsync`](/vtk-wasm/guide/js/loading/).
+
+- **[HTML script tag](#html-script-tag)**: load the prebuilt `vtk-umd.js` from a CDN, with no build step. Suits prototypes, demos and existing pages.
+- **Bundler**: install `@kitware/vtk-wasm` and `import` it, [with TypeScript](#bundler-with-typescript) or [with JavaScript](#bundler-with-javascript). Suits application development with a tool such as Vite.
+
+## HTML script tag
+
+The examples below differ only in how they load the WebAssembly module. They share the scene code in `example.js`.
+
+### Preload the module
+
+The page loads the WebAssembly module itself, so `loadAsync` needs no URL.
+
+<Tabs>
+<TabItem label="plain-javascript-preload.html">
+
+<Snippet file="docs/public/demo/plain-javascript-preload.html" />
+
+</TabItem>
+<TabItem label="example.js">
+
+<Snippet file="docs/public/demo/example.js" />
+
+</TabItem>
+</Tabs>
+
+### Load the module on demand
+
+The page passes the bundle URL to `loadAsync`.
+
+<Tabs>
+<TabItem label="plain-javascript.html">
+
+<Snippet file="docs/public/demo/plain-javascript.html" />
+
+</TabItem>
+<TabItem label="example.js">
+
+<Snippet file="docs/public/demo/example.js" />
+
+</TabItem>
+</Tabs>
+
+<iframe src="/vtk-wasm/demo/plain-javascript.html" style="width: 100%; height: 40vh; border: none;"></iframe>
+
+[Full Screen Viewer](/vtk-wasm/demo/plain-javascript.html)
+
+### Load the module from script attributes
+
+With `id="vtk-wasm"` on the script tag, VTK.wasm loads the bundle given in `data-url` and creates a standalone session. `await vtkwasm.ready` then returns the `vtk` namespace. Change `data-url` to pick another architecture or version.
+
+<Tabs>
+<TabItem label="plain-javascript-annotation-wasm-registry.html">
+
+<Snippet file="docs/public/demo/plain-javascript-annotation-wasm-registry.html" />
+
+</TabItem>
+<TabItem label="example.js">
+
+<Snippet file="docs/public/demo/example.js" />
+
+</TabItem>
+</Tabs>
+
+<iframe src="/vtk-wasm/demo/plain-javascript-annotation-wasm-registry.html" style="width: 100%; height: 40vh; border: none;"></iframe>
+
+[Full Screen Viewer](/vtk-wasm/demo/plain-javascript-annotation-wasm-registry.html)
+
+The `data-config` attribute takes the same [options](/vtk-wasm/guide/js/loading/#options) as `loadAsync`, as JSON. For example, `data-config='{"rendering": "webgpu"}'` switches to WebGPU.
+
+## Bundler with TypeScript
+
+This [Vite](https://vite.dev/) + TypeScript app ([full code](https://github.com/Kitware/vtk-wasm/tree/main/examples/js/wave-app-ts)) generates its VTK class types from the bundle it loads, as described in [TypeScript types](/vtk-wasm/guide/js/typescript/):
+
+- The `gen:types` script runs `vtk-wasm gen-types` on the same URL that `main.ts` passes to `loadAsync`, so the types describe the binary that runs.
+- `predev` and `prebuild` run `gen:types`, so the types are never stale.
+- `build` runs `tsc --noEmit` before `vite build`, so code that no longer matches the bundle fails the build instead of failing in the browser.
+
+<Tabs>
+<TabItem label="package.json">
+
+<Snippet file="examples/js/wave-app-ts/package.json" />
+
+</TabItem>
+<TabItem label="tsconfig.json">
+
+<Snippet file="examples/js/wave-app-ts/tsconfig.json" />
+
+</TabItem>
+<TabItem label="index.html">
+
+<Snippet file="examples/js/wave-app-ts/index.html" />
+
+</TabItem>
+<TabItem label="src/main.ts">
+
+<Snippet file="examples/js/wave-app-ts/src/main.ts" title="src/main.ts" />
+
+</TabItem>
+<TabItem label="Install/Build">
+
+```bash
+npm install
+npm run build
+```
+
+</TabItem>
+</Tabs>
+
+<iframe src="/vtk-wasm/demo/wave-app-ts/index.html" style="width: 100%; height: 25vh; border: none;"></iframe>
+
+[Full Screen Viewer](/vtk-wasm/demo/wave-app-ts/index.html)
+
+## Bundler with JavaScript
+
+This [Vite](https://vite.dev/) app in plain JavaScript ([full code](https://github.com/Kitware/vtk-wasm/tree/main/examples/js/simple-app)) loads the bundle from this repository's `dist` branch, which mirrors VTK's GitLab package registry. Its `package.json` points `@kitware/vtk-wasm` at the repository root so the example tracks the current code. In your project, use a version number or `"latest"`.
+
+<Tabs>
+<TabItem label="package.json">
+
+<Snippet file="examples/js/simple-app/package.json" />
+
+</TabItem>
+<TabItem label="index.html">
+
+<Snippet file="examples/js/simple-app/index.html" />
+
+</TabItem>
+<TabItem label="src/main.js">
+
+<Snippet file="examples/js/simple-app/src/main.js" title="src/main.js" />
+
+</TabItem>
+<TabItem label="src/style.css">
+
+<Snippet file="examples/js/simple-app/src/style.css" title="src/style.css" />
+
+</TabItem>
+<TabItem label="Install/Build">
+
+```bash
+npm install
+npm run build
+```
+
+</TabItem>
+</Tabs>
+
+<iframe src="/vtk-wasm/demo/simple-app/index.html" style="width: 100%; height: 25vh; border: none;"></iframe>
+
+[Full Screen Viewer](/vtk-wasm/demo/simple-app/index.html)

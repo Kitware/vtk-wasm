@@ -1,0 +1,21 @@
+---
+title: "VTK.wasm viewer"
+---
+
+import Snippet from "../../../../components/Snippet.astro";
+
+The VTK.wasm viewer embeds a static 3D scene, exported from VTK, in a web page.
+
+<Snippet file="docs/public/demo/viewer-basic.html" />
+
+[`createViewerAsync`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/viewer/functions/createviewerasync/) takes:
+
+1. a selector for the element to fill
+2. the URL of the scene file (see [Viewer data format](/vtk-wasm/guide/viewer/data/))
+3. the URL of the VTK.wasm bundle, unless a script already loaded it
+4. options, such as the `rendering` backend and the `exec` mode, as for [`loadAsync`](/vtk-wasm/guide/js/loading/#options)
+
+<div style="width: 100%; height: 25vh; border-radius: 12px; overflow: hidden; margin: 1rem 0;">
+<iframe src="/vtk-wasm/demo/viewer-basic.html" style="width: 100%; height: 100%; border: none;">
+</iframe>
+</div>

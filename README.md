@@ -48,5 +48,5 @@ npm run lint       # lint the source
 
 - `src/` — library source.
 - `examples/` — example applications.
-- `docs/` — documentation site (VitePress); the API reference is generated from source JSDoc.
+- `docs/` — documentation site (Starlight); the API reference is generated from `types/*.d.ts` and from the latest VTK.wasm bundle.
 - `dist/` — build output.
