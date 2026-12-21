@@ -142,6 +142,7 @@ gtag('config', 'G-LLSX9WG6YK');`,
           ],
         },
         { label: "News", link: "/news/" },
+        { label: "Downloads", link: "/downloads/" },
         {
           label: "Resources",
           items: [

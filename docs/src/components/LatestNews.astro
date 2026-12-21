@@ -11,14 +11,15 @@ const { count = 3 } = Astro.props;
 const news = await getEntry("docs", "news");
 const { headings } = await render(news);
 
-// Each entry is a "## Title" heading followed by a "__Month DD, YYYY__" line.
+// Entries are "### Title" headings, grouped under "## Month YYYY" headings,
+// each followed by a "__Month DD, YYYY__" line.
 const entries = news.body
-  .split(/^## /m)
+  .split(/^### /m)
   .slice(1, count + 1)
   .map((block) => {
     const title = block.slice(0, block.indexOf("\n")).trim();
     const date = block.match(/^__(.+?)__$/m)?.[1] ?? "";
-    const slug = headings.find((heading) => heading.depth === 2 && heading.text === title)?.slug;
+    const slug = headings.find((heading) => heading.depth === 3 && heading.text === title)?.slug;
     return { title, date, href: `${import.meta.env.BASE_URL}/news/${slug ? `#${slug}` : ""}` };
   });
 ---

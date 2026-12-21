@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Update docs/src/content/docs/news.md with new VTK WASM release entries.
 
-Queries the GitLab package registry (project ID 13) for new VTK WASM packages
-and prepends formatted release entries to docs/src/content/docs/news.md.
+Queries the GitLab package registry (project ID 13) for new versioned VTK WASM
+releases (such as 9.7.3) and adds an entry for each to
+docs/src/content/docs/news.md. Dated dev builds (such as 9.7.20261220) get no
+entry: the docs site's Downloads page lists the latest one.
 
 Usage:
     python scripts/update-news.py [--dry-run] [--since YYYY-MM-DD]
@@ -19,66 +21,40 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+from news_md import NEWS_PATH, add_entries, entry_date, read_news
+
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-NEWS_PATH = REPO_ROOT / "docs" / "src" / "content" / "docs" / "news.md"
 GITLAB_HOST = "gitlab.kitware.com"
 PROJECT_ID = 13
 
 # Package name contains the arch: vtk-wasm32-emscripten or vtk-wasm64-emscripten
 WASM_PKG_NAME_RE = re.compile(r"^vtk-(wasm(?:32|64))-emscripten$")
 
-# Version patterns
-DAILY_VER_RE = re.compile(r"^\d+\.\d+\.\d{8}$")  # e.g. 9.6.20260524
-SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")        # e.g. 9.6.1
+# Versioned releases, e.g. 9.6.1. Dated dev builds, e.g. 9.6.20260524, also
+# match RELEASE_VER_RE, so they are told apart by DAILY_VER_RE.
+RELEASE_VER_RE = re.compile(r"^\d+\.\d+\.\d+$")
+DAILY_VER_RE = re.compile(r"^\d+\.\d+\.\d{8}$")
 
 # ---------------------------------------------------------------------------
 # A. Parse current news.md state
 # ---------------------------------------------------------------------------
 
-# Matches both daily (9.5.20251004) and semver (9.6.1) release headings
-_RELEASE_HEADING_RE = re.compile(r"^(\d+\.\d+\.\d+) is now available!$")
-_FEATURE_DATE_RE = re.compile(r"^__([A-Z][a-z]+ \d+, \d{4})__$", re.MULTILINE)
-_HEADING_RE = re.compile(r"^## (.+)$", re.MULTILINE)
-_VERSION_DATE_RE = re.compile(
-    r"^## (?:\d+\.\d+\.(\d{4})(\d{2})(\d{2}) is now available!)", re.MULTILINE
-)
+_RELEASE_HEADING_RE = re.compile(r"^### (\d+\.\d+\.\d+) is now available!$", re.MULTILINE)
 
 
-def parse_most_recent_date(news_path: Path) -> datetime:
-    """Return the most recent date referenced in news.md."""
-    text = news_path.read_text(encoding="utf-8")
-    dates = []
-
-    for m in _VERSION_DATE_RE.finditer(text):
-        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
-        dates.append(datetime(y, mo, d, tzinfo=timezone.utc))
-
-    for m in _FEATURE_DATE_RE.finditer(text):
-        try:
-            dt = datetime.strptime(m.group(1), "%B %d, %Y").replace(tzinfo=timezone.utc)
-            dates.append(dt)
-        except ValueError:
-            pass
-
-    if not dates:
-        raise ValueError(f"Could not find any dates in {news_path}")
-
-    return max(dates)
-
-
-def get_existing_release_versions(news_path: Path) -> set:
-    """Return set of version strings already present in news.md."""
-    text = news_path.read_text(encoding="utf-8")
-    versions = set()
-    for m in _HEADING_RE.finditer(text):
-        rm = _RELEASE_HEADING_RE.match(m.group(1).strip())
-        if rm:
-            versions.add(rm.group(1))
-    return versions
+def get_release_entries() -> dict[str, datetime]:
+    """Return the release versions that news.md announces, with their entry dates."""
+    _, entries = read_news(NEWS_PATH)
+    releases = {}
+    for entry in entries:
+        m = _RELEASE_HEADING_RE.match(entry)
+        if m:
+            releases[m.group(1)] = entry_date(entry).replace(tzinfo=timezone.utc)
+    return releases
 
 
 # ---------------------------------------------------------------------------
@@ -163,10 +139,10 @@ def api_call(endpoint: str) -> list | dict:
 
 
 def fetch_packages_since(since: datetime) -> list:
-    """Fetch VTK WASM packages created after `since` from GitLab registry.
+    """Fetch versioned VTK WASM release packages created after `since` from GitLab registry.
 
     Packages are named vtk-wasm32-emscripten / vtk-wasm64-emscripten with
-    version strings like '9.6.20260524' (daily) or '9.6.1' (stable).
+    version strings like '9.6.20260524' (daily, skipped) or '9.6.1' (release).
     """
     endpoint = (
         f"projects/{PROJECT_ID}/packages"
@@ -182,7 +158,7 @@ def fetch_packages_since(since: datetime) -> list:
         if not WASM_PKG_NAME_RE.match(name):
             continue
         version = pkg.get("version", "")
-        if not SEMVER_RE.match(version):
+        if not RELEASE_VER_RE.match(version) or DAILY_VER_RE.match(version):
             continue
         created_str = pkg.get("created_at", "")
         if not created_str:
@@ -214,9 +190,8 @@ def pair_packages(packages: list) -> dict:
     """Group packages by version and resolve file IDs.
 
     Returns dict: {
-        '9.6.20260524': {
+        '9.6.1': {
             'wasm32_file_id': 7155, 'wasm64_file_id': 7156, 'created_at': datetime,
-            'is_daily': True
         }
     }
     """
@@ -234,7 +209,6 @@ def pair_packages(packages: list) -> dict:
             groups[version] = {
                 "packages": {},
                 "created_at": pkg["_created_at_dt"],
-                "is_daily": bool(DAILY_VER_RE.match(version)),
             }
         groups[version]["packages"][arch] = pkg
         if pkg["_created_at_dt"] < groups[version]["created_at"]:
@@ -247,7 +221,6 @@ def pair_packages(packages: list) -> dict:
             "wasm32_file_id": None,
             "wasm64_file_id": None,
             "created_at": info["created_at"],
-            "is_daily": info["is_daily"],
         }
         for arch in ("wasm32", "wasm64"):
             pkg = info["packages"].get(arch)
@@ -273,66 +246,28 @@ def format_release_entry(
     version_str: str,
     wasm32_file_id: int,
     wasm64_file_id: int | None,
-    is_daily: bool,
-    created_at: datetime | None = None,
+    created_at: datetime,
 ) -> str:
     """Build a release news entry block."""
     base = f"https://{GITLAB_HOST}/vtk/vtk/-/package_files"
-
-    if is_daily:
-        date_part = version_str.split(".")[-1]
-        date_display = datetime.strptime(date_part, "%Y%m%d").strftime("%B %d, %Y")
-        pip_cmd = (
-            f'pip install "vtk=={version_str}.dev0" '
-            f"--extra-index-url https://wheels.vtk.org"
-        )
-    else:
-        date_display = created_at.strftime("%B %d, %Y") if created_at else None
-        pip_cmd = f'pip install "vtk=={version_str}"'
-
-    lines = [f"## {version_str} is now available!", ""]
-
-    if date_display:
-        lines += [f"__{date_display}__", ""]
-
-    lines += [
-        "You can install the equivalent python wheel with the command",
-        "",
-        "```sh",
-        pip_cmd,
-        "```",
-        "",
-        "The WASM bundle is available here:",
-    ]
-
+    bundles = f"[wasm32]({base}/{wasm32_file_id}/download)"
     if wasm64_file_id is not None:
-        lines.append(
-            f"1. [vtk-{version_str}-wasm32-emscripten.tar.gz]"
-            f"({base}/{wasm32_file_id}/download)"
-        )
-        lines.append(
-            f"2. [vtk-{version_str}-wasm64-emscripten.tar.gz]"
-            f"({base}/{wasm64_file_id}/download)"
-        )
-    else:
-        lines.append(
-            f"[vtk-{version_str}-wasm32-emscripten.tar.gz]"
-            f"({base}/{wasm32_file_id}/download)"
-        )
+        bundles += f" or [wasm64]({base}/{wasm64_file_id}/download)"
 
-    return "\n".join(lines)
+    return "\n".join([
+        f"### {version_str} is now available!",
+        "",
+        f"__{created_at.strftime('%B %d, %Y')}__",
+        "",
+        f'Install the Python wheel with `pip install "vtk=={version_str}"`, and download '
+        f"the VTK.wasm bundle for {bundles}. "
+        "The [Downloads](/vtk-wasm/downloads/) page lists every release.",
+    ])
 
 
 # ---------------------------------------------------------------------------
 # Main orchestration
 # ---------------------------------------------------------------------------
-
-def _release_sort_date(version_str: str, info: dict) -> datetime:
-    if info.get("is_daily"):
-        date_part = version_str.split(".")[-1]
-        return datetime.strptime(date_part, "%Y%m%d").replace(tzinfo=timezone.utc)
-    return info["created_at"]
-
 
 def main():
     parser = argparse.ArgumentParser(
@@ -348,7 +283,7 @@ def main():
         type=lambda s: datetime.strptime(s, "%Y-%m-%d").replace(tzinfo=timezone.utc),
         default=None,
         metavar="YYYY-MM-DD",
-        help="Override start date (default: most recent date in news.md)",
+        help="Override start date (default: date of the newest release in news.md)",
     )
     args = parser.parse_args()
 
@@ -356,10 +291,12 @@ def main():
         print(f"ERROR: {NEWS_PATH} not found", file=sys.stderr)
         sys.exit(1)
 
-    since = args.since or parse_most_recent_date(NEWS_PATH)
-    print(f"Scanning for updates since: {since.strftime('%Y-%m-%d')}", file=sys.stderr)
-
-    existing_versions = get_existing_release_versions(NEWS_PATH)
+    existing_releases = get_release_entries()
+    if args.since is None and not existing_releases:
+        print("ERROR: news.md announces no release; pass --since", file=sys.stderr)
+        sys.exit(1)
+    since = args.since or max(existing_releases.values())
+    print(f"Scanning for releases since: {since.strftime('%Y-%m-%d')}", file=sys.stderr)
 
     print("Fetching packages from GitLab registry ...", file=sys.stderr)
     packages = fetch_packages_since(since)
@@ -367,36 +304,24 @@ def main():
     pairs = pair_packages(packages)
     print(f"  Resolved {len(pairs)} release pair(s)", file=sys.stderr)
 
-    new_releases = [
-        (v, info) for v, info in pairs.items() if v not in existing_versions
+    blocks = [
+        format_release_entry(v, info["wasm32_file_id"], info.get("wasm64_file_id"),
+                             info["created_at"])
+        for v, info in pairs.items()
+        if v not in existing_releases
     ]
 
-    if not new_releases:
+    if not blocks:
         print("No new entries found.", file=sys.stderr)
         return
 
-    new_releases.sort(key=lambda x: _release_sort_date(*x), reverse=True)
-
-    blocks = [
-        format_release_entry(v, info["wasm32_file_id"], info.get("wasm64_file_id"),
-                             info["is_daily"], info.get("created_at"))
-        for v, info in new_releases
-    ]
-    new_content = "\n\n".join(blocks)
-
     if args.dry_run:
-        print(new_content)
+        print("\n\n".join(blocks))
         return
 
-    existing = NEWS_PATH.read_text(encoding="utf-8")
-    # Keep the page's frontmatter on top: the entries go right below it.
-    frontmatter = re.match(r"---\n.*?\n---\n+", existing, re.S)
-    head_end = frontmatter.end() if frontmatter else 0
-    NEWS_PATH.write_text(
-        existing[:head_end] + new_content + "\n\n" + existing[head_end:], encoding="utf-8"
-    )
+    add_entries(blocks)
     print(
-        f"Prepended {len(new_releases)} new entries to {NEWS_PATH.relative_to(REPO_ROOT)}",
+        f"Added {len(blocks)} new entries to {NEWS_PATH.relative_to(REPO_ROOT)}",
         file=sys.stderr,
     )
 
