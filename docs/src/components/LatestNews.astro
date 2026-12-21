@@ -1,0 +1,42 @@
+---
+// Lists the most recent entries of the news page, newest first.
+import { getEntry, render } from "astro:content";
+
+interface Props {
+  /** Number of entries to list. */
+  count?: number;
+}
+
+const { count = 3 } = Astro.props;
+const news = await getEntry("docs", "news");
+const { headings } = await render(news);
+
+// Each entry is a "## Title" heading followed by a "__Month DD, YYYY__" line.
+const entries = news.body
+  .split(/^## /m)
+  .slice(1, count + 1)
+  .map((block) => {
+    const title = block.slice(0, block.indexOf("\n")).trim();
+    const date = block.match(/^__(.+?)__$/m)?.[1] ?? "";
+    const slug = headings.find((heading) => heading.depth === 2 && heading.text === title)?.slug;
+    return { title, date, href: `${import.meta.env.BASE_URL}/news/${slug ? `#${slug}` : ""}` };
+  });
+---
+
+<ul class="latest-news">
+  {
+    entries.map((entry) => (
+      <li>
+        <a href={entry.href}>{entry.title}</a>
+        <small>{entry.date}</small>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .latest-news small {
+    display: block;
+    color: var(--sl-color-gray-3);
+  }
+</style>

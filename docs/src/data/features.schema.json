@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "VTK WebAssembly Features",
+  "description": "A schema for tracking the status of features in VTK WebAssembly.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "featureVersionGroups": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/feature-version-group"
+      }
+    },
+    "moduleStatus": {
+      "$ref": "#/definitions/module-status"
+    }
+  },
+  "required": [
+    "featureVersionGroups",
+    "moduleStatus"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "feature-info": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "implemented",
+            "planned",
+            "na"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "format": "uri-reference"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": "na"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "version",
+        "status"
+      ]
+    },
+    "feature-version-group": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/definitions/feature-info"
+            }
+          }
+        }
+      }
+    },
+    "available-module-status": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri-reference"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": "na"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "version"
+      ]
+    },
+    "module-status": {
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/available-module-status"
+          }
+        },
+        "unavailable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "available",
+        "unavailable"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

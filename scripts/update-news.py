@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Update docs/news.md with new VTK WASM release entries.
+"""Update docs/src/content/docs/news.md with new VTK WASM release entries.
 
 Queries the GitLab package registry (project ID 13) for new VTK WASM packages
-and prepends formatted release entries to docs/news.md.
+and prepends formatted release entries to docs/src/content/docs/news.md.
 
 Usage:
     python scripts/update-news.py [--dry-run] [--since YYYY-MM-DD]
@@ -24,7 +24,7 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-NEWS_PATH = REPO_ROOT / "docs" / "news.md"
+NEWS_PATH = REPO_ROOT / "docs" / "src" / "content" / "docs" / "news.md"
 GITLAB_HOST = "gitlab.kitware.com"
 PROJECT_ID = 13
 
@@ -336,7 +336,7 @@ def _release_sort_date(version_str: str, info: dict) -> datetime:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Update docs/news.md with new VTK WASM release entries."
+        description="Update docs/src/content/docs/news.md with new VTK WASM release entries."
     )
     parser.add_argument(
         "--dry-run",
@@ -389,7 +389,12 @@ def main():
         return
 
     existing = NEWS_PATH.read_text(encoding="utf-8")
-    NEWS_PATH.write_text(new_content + "\n\n" + existing, encoding="utf-8")
+    # Keep the page's frontmatter on top: the entries go right below it.
+    frontmatter = re.match(r"---\n.*?\n---\n+", existing, re.S)
+    head_end = frontmatter.end() if frontmatter else 0
+    NEWS_PATH.write_text(
+        existing[:head_end] + new_content + "\n\n" + existing[head_end:], encoding="utf-8"
+    )
     print(
         f"Prepended {len(new_releases)} new entries to {NEWS_PATH.relative_to(REPO_ROOT)}",
         file=sys.stderr,

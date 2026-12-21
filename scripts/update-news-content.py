@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Draft docs/news.md changelog entries from recently merged VTK MRs.
+"""Draft docs/src/content/docs/news.md changelog entries from recently merged VTK MRs.
 
 Fetches merged MRs from the vtk/vtk GitLab project, filters them to the
 topics tracked in the WASM changelog (wasm, webgl2, webgpu, serialization /
 marshalling), asks an LLM to paraphrase each one into a tone-compliant entry
-matching the existing style of docs/news.md, and inserts the drafted
+matching the existing style of docs/src/content/docs/news.md, and inserts the drafted
 entries into news.md sorted by the MR's merged date, in the correct
 chronological slot among the existing release headings and content entries -
 for human review.
@@ -40,7 +40,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-NEWS_PATH = REPO_ROOT / "docs" / "news.md"
+NEWS_PATH = REPO_ROOT / "docs" / "src" / "content" / "docs" / "news.md"
 GITLAB_HOST = "gitlab.kitware.com"
 PROJECT_PATH = "vtk/vtk"
 
@@ -426,7 +426,7 @@ def insert_entries(news_path: Path, entries: list[tuple[datetime, str]], dry_run
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Draft docs/news.md changelog entries from recently merged VTK MRs."
+        description="Draft docs/src/content/docs/news.md changelog entries from recently merged VTK MRs."
     )
     parser.add_argument("--dry-run", action="store_true",
                          help="Print drafted entries without modifying news.md")

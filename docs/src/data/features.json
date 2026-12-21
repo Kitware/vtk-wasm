@@ -1,0 +1,401 @@
+{
+  "$schema": "./features.schema.json",
+  "featureVersionGroups": {
+    "planned": {
+      "description": "Features planned for next release",
+      "features": [
+        {
+          "shared-libraries": {
+            "description": "Build VTK.wasm with shared library support",
+            "status": "planned",
+            "version": "na"
+          }
+        }
+      ]
+    },
+    "implemented-in-9.7.YYYYMMDD.dev0": {
+      "description": "Features available in weekly dev releases",
+      "features": [
+        {
+          "type-hints": {
+            "description": "Type hints (*.d.ts files)",
+            "status": "implemented",
+            "version": "9.7.20260816.dev0"
+          }
+        }
+      ]
+    },
+    "implemented-in-9.7.x": {
+      "description": "Features released in 9.7.0",
+      "features": [
+        {
+          "concurrent-interactor-event-loops": {
+            "description": "Multiple interactor event loops running simultaneously in one WASM module",
+            "status": "implemented",
+            "version": "9.7.0"
+          }
+        },
+        {
+          "interactor-style-manipulator": {
+            "description": "Interactor style manipulators",
+            "status": "implemented",
+            "version": "9.7.0"
+          }
+        },
+        {
+          "manage-user-observers": {
+            "description": "API to remove all observers that users added via vtkSession.Observe()",
+            "status": "implemented",
+            "version": "9.7.0"
+          }
+        },
+        {
+          "special-html-targets": {
+            "description": "Export specialHTMLTargets, so a canvas without an id can be bound to VTK",
+            "status": "implemented",
+            "version": "9.7.0"
+          }
+        },
+        {
+          "support-generic-render-window-interactor": {
+            "description": "Support vtkGenericRenderWindowInteractor",
+            "status": "implemented",
+            "version": "9.7.0"
+          }
+        },
+        {
+          "wasm64-loader-support": {
+            "description": "64-bit VTK.wasm loader",
+            "status": "implemented",
+            "version": "9.7.0"
+          }
+        }
+      ]
+    },
+    "implemented-in-9.6.x": {
+      "description": "Features released in 9.6.0",
+      "features": [
+        {
+          "remote-session-bulk-get-set": {
+            "description": "API to get/set properties of an object in bulk via vtkSession.Get, vtkSession.Set",
+            "status": "implemented",
+            "version": "9.6.0"
+          }
+        },
+        {
+          "runtime-webgl2-webgpu-selection": {
+            "description": "Runtime selection of WebGL2 vs WebGPU",
+            "status": "implemented",
+            "version": "9.6.0"
+          }
+        },
+        {
+          "wasm64-build-support": {
+            "description": "64-bit VTK.wasm package",
+            "status": "implemented",
+            "version": "9.6.0"
+          }
+        }
+      ]
+    },
+    "implemented-in-9.5.x": {
+      "description": "Features released in 9.5.0",
+      "features": [
+        {
+          "serialization-ci": {
+            "description": "CI validation for serdes",
+            "status": "implemented",
+            "version": "9.5.0"
+          }
+        },
+        {
+          "wasm32-build-support": {
+            "description": "32-bit VTK.wasm package",
+            "status": "implemented",
+            "version": "9.5.0"
+          }
+        }
+      ]
+    }
+  },
+  "moduleStatus": {
+    "available": {
+      "VTK::ChartsCore": {
+        "description": "Serialization coverage for VTK::ChartsCore",
+        "version": "9.5.0"
+      },
+      "VTK::CommonColor": {
+        "description": "Serialization coverage for VTK::CommonColor",
+        "version": "9.5.0"
+      },
+      "VTK::CommonComputationalGeometry": {
+        "description": "Serialization coverage for VTK::CommonComputationalGeometry",
+        "version": "9.7.x"
+      },
+      "VTK::CommonCore": {
+        "description": "Serialization coverage for VTK::CommonCore",
+        "version": "9.5.0"
+      },
+      "VTK::CommonDataModel": {
+        "description": "Serialization coverage for VTK::CommonDataModel",
+        "version": "9.5.0"
+      },
+      "VTK::CommonExecutionModel": {
+        "description": "Serialization coverage for VTK::CommonExecutionModel",
+        "version": "9.5.0"
+      },
+      "VTK::CommonMath": {
+        "description": "Serialization coverage for VTK::CommonMath",
+        "version": "9.5.0"
+      },
+      "VTK::CommonTransforms": {
+        "description": "Serialization coverage for VTK::CommonTransforms",
+        "version": "9.5.0"
+      },
+      "VTK::FiltersCore": {
+        "description": "Serialization coverage for VTK::FiltersCore",
+        "version": "9.5.0"
+      },
+      "VTK::FiltersSources": {
+        "description": "Serialization coverage for VTK::FiltersSources",
+        "version": "9.5.0"
+      },
+      "VTK::ImagingColor": {
+        "description": "Serialization coverage for VTK::ImagingColor",
+        "version": "9.5.0"
+      },
+      "VTK::ImagingCore": {
+        "description": "Serialization coverage for VTK::ImagingCore",
+        "version": "9.5.0"
+      },
+      "VTK::InteractionStyle": {
+        "description": "Serialization coverage for VTK::InteractionStyle",
+        "version": "9.5.0"
+      },
+      "VTK::InteractionWidgets": {
+        "description": "Serialization coverage for VTK::InteractionWidgets",
+        "version": "9.5.0"
+      },
+      "VTK::IOXML": {
+        "description": "Serialization coverage for VTK::IOXML",
+        "version": "9.7.x"
+      },
+      "VTK::RenderingAnnotation": {
+        "description": "Serialization coverage for VTK::RenderingAnnotation",
+        "version": "9.5.0"
+      },
+      "VTK::RenderingContext2D": {
+        "description": "Serialization coverage for VTK::RenderingContext2D",
+        "version": "9.5.0"
+      },
+      "VTK::RenderingContextOpenGL2": {
+        "description": "Serialization coverage for VTK::RenderingContextOpenGL2",
+        "version": "9.5.0"
+      },
+      "VTK::RenderingCore": {
+        "description": "Serialization coverage for VTK::RenderingCore",
+        "version": "9.5.0"
+      },
+      "VTK::RenderingGridAxes": {
+        "description": "Serialization coverage for VTK::RenderingGridAxes",
+        "version": "9.5.0"
+      },
+      "VTK::RenderingImage": {
+        "description": "Serialization coverage for VTK::RenderingImage",
+        "version": "9.5.0"
+      },
+      "VTK::RenderingLabel": {
+        "description": "Serialization coverage for VTK::RenderingLabel",
+        "version": "9.5.0"
+      },
+      "VTK::RenderingOpenGL2": {
+        "description": "Serialization coverage for VTK::RenderingOpenGL2",
+        "version": "9.5.0"
+      },
+      "VTK::RenderingUI": {
+        "description": "Serialization coverage for VTK::RenderingUI",
+        "version": "9.5.0"
+      },
+      "VTK::RenderingVolume": {
+        "description": "Serialization coverage for VTK::RenderingVolume",
+        "version": "9.5.0"
+      },
+      "VTK::RenderingVolumeOpenGL2": {
+        "description": "Serialization coverage for VTK::RenderingVolumeOpenGL2",
+        "version": "9.5.0"
+      },
+      "VTK::RenderingWebGPU": {
+        "description": "Serialization coverage for VTK::RenderingWebGPU",
+        "version": "9.5.0"
+      },
+      "VTK::ViewsContext2D": {
+        "description": "Serialization coverage for VTK::ViewsContext2D",
+        "version": "9.5.0"
+      },
+      "VTK::ViewsCore": {
+        "description": "Serialization coverage for VTK::ViewsCore",
+        "version": "9.5.0"
+      },
+      "VTK::ViewsInfovis": {
+        "description": "Serialization coverage for VTK::ViewsInfovis",
+        "version": "9.5.0"
+      }
+    },
+    "unavailable": [
+      "VTK::CommonArchive",
+      "VTK::CommonMisc",
+      "VTK::CommonSystem",
+      "VTK::DomainsChemistry",
+      "VTK::DomainsChemistryOpenGL2",
+      "VTK::DomainsMicroscopy",
+      "VTK::DomainsParallelChemistry",
+      "VTK::FiltersAMR",
+      "VTK::FiltersCellGrid",
+      "VTK::FiltersExtraction",
+      "VTK::FiltersFlowPaths",
+      "VTK::FiltersGeneral",
+      "VTK::FiltersGeneric",
+      "VTK::FiltersGeometry",
+      "VTK::FiltersGeometryPreview",
+      "VTK::FiltersHybrid",
+      "VTK::FiltersHyperTree",
+      "VTK::FiltersImaging",
+      "VTK::FiltersMeshing",
+      "VTK::FiltersModeling",
+      "VTK::FiltersONNX",
+      "VTK::FiltersOpenTURNS",
+      "VTK::FiltersParallel",
+      "VTK::FiltersParallelDIY2",
+      "VTK::FiltersParallelFlowPaths",
+      "VTK::FiltersParallelGeometry",
+      "VTK::FiltersParallelImaging",
+      "VTK::FiltersParallelMPI",
+      "VTK::FiltersParallelMomentInvariants",
+      "VTK::FiltersParallelStatistics",
+      "VTK::FiltersParallelVerdict",
+      "VTK::FiltersPoints",
+      "VTK::FiltersProgrammable",
+      "VTK::FiltersPython",
+      "VTK::FiltersReduction",
+      "VTK::FiltersReebGraph",
+      "VTK::FiltersSMP",
+      "VTK::FiltersSelection",
+      "VTK::FiltersStatistics",
+      "VTK::FiltersTemporal",
+      "VTK::FiltersTensor",
+      "VTK::FiltersTexture",
+      "VTK::FiltersTopology",
+      "VTK::FiltersVerdict",
+      "VTK::GeoVisCore",
+      "VTK::GeoVisGDAL",
+      "VTK::IOADIOS2",
+      "VTK::IOAMR",
+      "VTK::IOAlembic",
+      "VTK::IOAsynchronous",
+      "VTK::IOAvmesh",
+      "VTK::IOCGNS",
+      "VTK::IOCONVERGECFD",
+      "VTK::IOCatalystConduit",
+      "VTK::IOCellGrid",
+      "VTK::IOCesium3DTiles",
+      "VTK::IOChemistry",
+      "VTK::IOCityGML",
+      "VTK::IOCore",
+      "VTK::IOERF",
+      "VTK::IOEnSight",
+      "VTK::IOEngys",
+      "VTK::IOExodus",
+      "VTK::IOExport",
+      "VTK::IOExportGL2PS",
+      "VTK::IOExportPDF",
+      "VTK::IOFDS",
+      "VTK::IOFFMPEG",
+      "VTK::IOFLUENTCFF",
+      "VTK::IOFides",
+      "VTK::IOGDAL",
+      "VTK::IOGeoJSON",
+      "VTK::IOGeometry",
+      "VTK::IOH5Rage",
+      "VTK::IOH5part",
+      "VTK::IOHDF",
+      "VTK::IOHDFTools",
+      "VTK::IOIFC",
+      "VTK::IOIOSS",
+      "VTK::IOImage",
+      "VTK::IOImport",
+      "VTK::IOInfovis",
+      "VTK::IOLANLX3D",
+      "VTK::IOLAS",
+      "VTK::IOLSDyna",
+      "VTK::IOLegacy",
+      "VTK::IOMINC",
+      "VTK::IOMPIImage",
+      "VTK::IOMPIParallel",
+      "VTK::IOMotionFX",
+      "VTK::IOMovie",
+      "VTK::IOMySQL",
+      "VTK::IONetCDF",
+      "VTK::IOOCCT",
+      "VTK::IOODBC",
+      "VTK::IOOMF",
+      "VTK::IOOggTheora",
+      "VTK::IOOpenVDB",
+      "VTK::IOPDAL",
+      "VTK::IOPIO",
+      "VTK::IOPLY",
+      "VTK::IOParallel",
+      "VTK::IOParallelExodus",
+      "VTK::IOParallelLSDyna",
+      "VTK::IOParallelNetCDF",
+      "VTK::IOParallelXML",
+      "VTK::IOParallelXdmf3",
+      "VTK::IOPostgreSQL",
+      "VTK::IOSQL",
+      "VTK::IOSegY",
+      "VTK::IOTRUCHAS",
+      "VTK::IOTecplotTable",
+      "VTK::IOUSD",
+      "VTK::IOVPIC",
+      "VTK::IOVeraOut",
+      "VTK::IOVideo",
+      "VTK::IOXMLParser",
+      "VTK::IOXdmf2",
+      "VTK::IOXdmf3",
+      "VTK::ImagingFourier",
+      "VTK::ImagingGeneral",
+      "VTK::ImagingHybrid",
+      "VTK::ImagingMath",
+      "VTK::ImagingMorphological",
+      "VTK::ImagingOpenGL2",
+      "VTK::ImagingSources",
+      "VTK::ImagingStatistics",
+      "VTK::ImagingStencil",
+      "VTK::InteractionImage",
+      "VTK::RenderingANARI",
+      "VTK::RenderingExternal",
+      "VTK::RenderingFFMPEGOpenGL2",
+      "VTK::RenderingFreeType",
+      "VTK::RenderingFreeTypeFontConfig",
+      "VTK::RenderingGL2PSOpenGL2",
+      "VTK::RenderingHyperTreeGrid",
+      "VTK::RenderingLICOpenGL2",
+      "VTK::RenderingLOD",
+      "VTK::RenderingMatplotlib",
+      "VTK::RenderingOpenVR",
+      "VTK::RenderingOpenXR",
+      "VTK::RenderingOpenXRRemoting",
+      "VTK::RenderingParallel",
+      "VTK::RenderingParallelLIC",
+      "VTK::RenderingPythonContext2D",
+      "VTK::RenderingQt",
+      "VTK::RenderingRayTracing",
+      "VTK::RenderingSceneGraph",
+      "VTK::RenderingTk",
+      "VTK::RenderingVR",
+      "VTK::RenderingVRModels",
+      "VTK::RenderingVolumeAMR",
+      "VTK::RenderingVtkJS",
+      "VTK::RenderingZSpace"
+    ]
+  }
+}

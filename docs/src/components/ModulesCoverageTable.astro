@@ -1,0 +1,234 @@
+---
+// For each VTK module: whether VTK.wasm ships it and how many of its classes
+// can be marshalled. The class lists are read from VTK master at build time.
+import featuresData from "../data/features.json";
+
+const MARSHALLING_URL =
+  "https://raw.githubusercontent.com/Kitware/VTK/refs/heads/master/Utilities/Marshalling";
+
+// Reason codes of ignored classes that are not meant to be serialized. Those
+// classes do not count against a module's coverage.
+const NOT_APPLICABLE_REASONS = new Set([
+  "deprecated",
+  "is-internal",
+  "is-redundant",
+  "not-vtk-object",
+  "serialization-infrastructure",
+]);
+
+async function fetchText(name) {
+  const response = await fetch(`${MARSHALLING_URL}/${name}`);
+  if (!response.ok) {
+    throw new Error(`Could not fetch ${name}: ${response.status}`);
+  }
+  return response.text();
+}
+
+// "Common/Core/vtkObject.h" -> ["VTK::CommonCore", "vtkObject"]
+function parseHeader(header) {
+  const parts = header.split("/");
+  return [`VTK::${parts[0]}${parts[1]}`, parts.at(-1).replace(/\.[^.]+$/, "")];
+}
+
+const [autoList, manualList, ignoreList, ignoreReasons] = await Promise.all([
+  fetchText("VTK_MARSHALAUTO.txt"),
+  fetchText("VTK_MARSHALMANUAL.txt"),
+  fetchText("ignore.txt"),
+  fetchText("ignore_reasons.json").then(JSON.parse),
+]);
+
+// Module name -> class name -> { name, auto, manual, ignore, reason }
+const classesByModule = new Map();
+function addClasses(list, flag) {
+  const headers = list.split("\n").map((line) => line.trim());
+  for (const header of headers.filter((line) => line && !line.startsWith("#"))) {
+    const [module, name] = parseHeader(header);
+    if (!classesByModule.has(module)) {
+      classesByModule.set(module, new Map());
+    }
+    const classes = classesByModule.get(module);
+    if (!classes.has(name)) {
+      classes.set(name, { name });
+    }
+    classes.get(name)[flag] = true;
+  }
+}
+addClasses(autoList, "auto");
+addClasses(manualList, "manual");
+addClasses(ignoreList, "ignore");
+for (const [header, entry] of Object.entries(ignoreReasons.headers)) {
+  const [module, name] = parseHeader(header);
+  const ignored = classesByModule.get(module)?.get(name);
+  if (ignored?.ignore) {
+    ignored.reason = entry.reason;
+    ignored.details = [ignoreReasons.reasons[entry.reason], entry.note].filter(Boolean).join(". ");
+  }
+}
+
+function classStatus(entry) {
+  const parts = [];
+  if (entry.auto) parts.push("Auto");
+  if (entry.manual) parts.push("Manual");
+  if (entry.ignore) parts.push(entry.reason ? `Ignored · ${entry.reason}` : "Ignored");
+  return parts.join(" + ");
+}
+
+function classDetails(entry) {
+  if (!entry.ignore) return undefined;
+  return entry.details || "Not reviewed yet";
+}
+
+const availableModules = Object.entries(featuresData.moduleStatus.available).map(([name, info]) => {
+  const classes = [...(classesByModule.get(name)?.values() ?? [])].sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
+  const available = classes.filter((entry) => entry.auto || entry.manual).length;
+  const notApplicable = classes.filter(
+    (entry) => entry.ignore && NOT_APPLICABLE_REASONS.has(entry.reason),
+  ).length;
+  const applicable = classes.length - notApplicable;
+  const coverage = applicable > 0 ? Math.min(100, (100 * available) / applicable) : 100;
+  return {
+    name,
+    version: info.version,
+    status: coverage === 100 ? "Available" : "Partial",
+    coverage,
+    available,
+    applicable,
+    classes,
+  };
+});
+const unavailableModules = featuresData.moduleStatus.unavailable.map((name) => ({
+  name,
+  status: "Unavailable",
+  classes: [],
+}));
+const modules = [...availableModules, ...unavailableModules].sort((a, b) =>
+  a.name.localeCompare(b.name),
+);
+---
+
+<input
+  type="search"
+  class="module-search"
+  placeholder="Search modules and classes…"
+  aria-label="Search modules and classes"
+/>
+
+<table class="module-coverage">
+  <thead>
+    <tr>
+      <th>Module</th>
+      <th>Version</th>
+      <th>Status</th>
+      <th>Classes available</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      modules.map((module) => (
+        <tr data-name={module.name.toLowerCase()}>
+          <td>{module.name}</td>
+          <td>{module.version ?? "—"}</td>
+          <td>{module.status}</td>
+          <td>
+            {module.classes.length > 0 ? (
+              <details>
+                <summary>
+                  <span class="coverage-bar" style={`--coverage: ${module.coverage}%`}>
+                    {module.coverage.toFixed(1)}% · {module.available} / {module.applicable}
+                  </span>
+                </summary>
+                <table class="class-list">
+                  <tbody>
+                    {module.classes.map((entry) => (
+                      <tr data-name={entry.name.toLowerCase()}>
+                        <td>
+                          <a href={`https://vtk.org/doc/nightly/html/class${entry.name}.html`}>
+                            {entry.name}
+                          </a>
+                        </td>
+                        <td title={classDetails(entry)}>{classStatus(entry)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            ) : (
+              "—"
+            )}
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+<p class="module-search-empty" hidden>No modules or classes match.</p>
+
+<script>
+  // Shows the modules whose name, or one of whose classes, matches the search.
+  // A module found through its classes opens with only those classes listed.
+  const search = document.querySelector(".module-search");
+  const empty = document.querySelector(".module-search-empty");
+  const rows = [...document.querySelectorAll(".module-coverage > tbody > tr")];
+
+  search.addEventListener("input", () => {
+    const query = search.value.trim().toLowerCase();
+    let shown = 0;
+    for (const row of rows) {
+      const classRows = [...row.querySelectorAll(".class-list tr")];
+      const moduleMatches = row.dataset.name.includes(query);
+      const matchingClasses = classRows.filter((classRow) => classRow.dataset.name.includes(query));
+      const byClass = query !== "" && !moduleMatches && matchingClasses.length > 0;
+
+      row.hidden = !moduleMatches && !byClass;
+      for (const classRow of classRows) {
+        classRow.hidden = byClass && !matchingClasses.includes(classRow);
+      }
+      const details = row.querySelector("details");
+      if (details) {
+        details.open = byClass;
+      }
+      shown += row.hidden ? 0 : 1;
+    }
+    empty.hidden = shown > 0;
+  });
+</script>
+
+<style>
+  .module-search {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.25rem;
+    background: var(--sl-color-black);
+    color: var(--sl-color-white);
+  }
+  .module-coverage {
+    display: table;
+    width: 100%;
+  }
+  .module-coverage tr[hidden] {
+    display: none;
+  }
+  .module-coverage summary {
+    cursor: pointer;
+  }
+  .coverage-bar {
+    display: inline-block;
+    min-width: 12rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--sl-color-accent);
+    border-radius: 0.25rem;
+    background: linear-gradient(
+      to right,
+      var(--sl-color-accent-low) var(--coverage),
+      transparent var(--coverage)
+    );
+  }
+  .class-list {
+    display: table;
+    width: 100%;
+    font-size: var(--sl-text-sm);
+  }
+</style>
