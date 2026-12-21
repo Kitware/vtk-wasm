@@ -72,7 +72,9 @@ gtag('config', 'G-LLSX9WG6YK');`,
           output: "api/vtk",
           typeDoc: {
             name: `VTK ${vtkVersion}`,
-            plugin: [fromHere("./scripts/typedoc-drop-inherited.mjs")],
+            // Every class is "defined in" the same generated file.
+            disableSources: true,
+            plugin: [fromHere("./scripts/typedoc-vtk-classes.mjs")],
           },
         }),
       ],
