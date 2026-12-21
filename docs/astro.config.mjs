@@ -7,14 +7,18 @@ import { createStarlightTypeDocPlugin } from "starlight-typedoc";
 const fromHere = (path) => fileURLToPath(new URL(path, import.meta.url));
 
 // Written by scripts/prepare-api.mjs (npm run docs:api) next to the VTK class
-// declarations it generates from the latest VTK.wasm bundle.
-const vtkVersionFile = fromHere("./.api/vtk-version.txt");
-const vtkVersion = existsSync(vtkVersionFile)
-  ? readFileSync(vtkVersionFile, "utf-8").trim()
-  : "latest";
+// declarations it generates. `release` is null until a release bundle ships
+// the type manifests, and its pages are left out until then.
+const vtkVersionsFile = fromHere("./.api/vtk-versions.json");
+const vtkVersions = existsSync(vtkVersionsFile)
+  ? JSON.parse(readFileSync(vtkVersionsFile, "utf-8"))
+  : { dev: "latest", release: null };
+const vtkChannels = [
+  { id: "release", label: "latest release", version: vtkVersions.release },
+  { id: "dev", label: "latest dev", version: vtkVersions.dev },
+].filter((channel) => channel.version);
 
 const [wasmTypeDoc, wasmTypeDocSidebar] = createStarlightTypeDocPlugin();
-const [vtkTypeDoc] = createStarlightTypeDocPlugin();
 
 export default defineConfig({
   site: "https://kitware.github.io",
@@ -27,6 +31,7 @@ export default defineConfig({
       favicon: "/logos/favicon-32x32.png",
       customCss: ["./src/styles/custom.css"],
       lastUpdated: true,
+      routeMiddleware: "./src/route-middleware.mjs",
       // Every heading link icon is an inline SVG; on ~1,700 API pages they
       // made up about half of the HTML.
       markdown: { headingLinks: false },
@@ -66,16 +71,19 @@ gtag('config', 'G-LLSX9WG6YK');`,
         }),
         // The VTK classes are left out of the sidebar: ~1,700 entries rendered
         // into every page. They are reached through search and their index page.
-        vtkTypeDoc({
-          entryPoints: [fromHere("./.api/vtk-classes.d.ts")],
-          tsconfig: fromHere("./tsconfig.vtk-api.json"),
-          output: "api/vtk",
-          typeDoc: {
-            name: `VTK ${vtkVersion}`,
-            // Every class is "defined in" the same generated file.
-            disableSources: true,
-            plugin: [fromHere("./scripts/typedoc-vtk-classes.mjs")],
-          },
+        ...vtkChannels.map(({ id, label, version }) => {
+          const [vtkTypeDoc] = createStarlightTypeDocPlugin();
+          return vtkTypeDoc({
+            entryPoints: [fromHere(`./.api/vtk-${id}.d.ts`)],
+            tsconfig: fromHere("./tsconfig.vtk-api.json"),
+            output: `api/vtk/${id}`,
+            typeDoc: {
+              name: `VTK ${version} (${label})`,
+              // Every class is "defined in" the same generated file.
+              disableSources: true,
+              plugin: [fromHere("./scripts/typedoc-vtk-classes.mjs")],
+            },
+          });
         }),
       ],
       sidebar: [
@@ -121,7 +129,10 @@ gtag('config', 'G-LLSX9WG6YK');`,
           label: "API",
           items: [
             wasmTypeDocSidebar,
-            { label: `VTK classes (${vtkVersion})`, link: "/api/vtk/readme/" },
+            ...vtkChannels.map(({ id, label, version }) => ({
+              label: `VTK classes, ${label} (${version})`,
+              link: `/api/vtk/${id}/readme/`,
+            })),
           ],
         },
         {

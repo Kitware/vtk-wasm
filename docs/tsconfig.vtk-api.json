@@ -1,4 +1,4 @@
 {
   "extends": "../tsconfig.json",
-  "include": ["../types/base.d.ts", ".api/vtk-classes.d.ts"]
+  "include": ["../types/base.d.ts", ".api/vtk-*.d.ts"]
 }
