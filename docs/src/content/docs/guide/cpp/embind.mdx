@@ -54,7 +54,7 @@ In the following code, a `vtkConeSource` generates polygonal geometry, which is 
 </Tabs>
 
 Explaination:
-The referenced sections from `../../../examples/cpp/cone/main.cpp` demonstrate the following:
+The referenced sections from [`examples/cpp/cone/main.cpp`](https://github.com/Kitware/vtk-wasm/blob/main/examples/cpp/cone/main.cpp) demonstrate the following:
 
 - **Directly expose C functions**
 
@@ -62,7 +62,7 @@ The referenced sections from `../../../examples/cpp/cone/main.cpp` demonstrate t
     with an `EMSCRIPTEN_KEEPALIVE` macro. This macro makes the function available in JavaScript with a prefix `_`. Here,
     a C symbol `setConeResolution` becomes `_setConeResolution`.
 
-    ::: warning
+    :::caution
     Symbols that are wrapped using `EMSCRIPTEN_KEEPALIVE` must have C-style linkage (`extern "C"`), otherwise the symbol name will be mangled like `__Z17setConeResolutioni` which is no fun!
     :::
 
@@ -82,7 +82,7 @@ The referenced sections from `../../../examples/cpp/cone/main.cpp` demonstrate t
 
     Connect the HTML canvas element to the VTK render window. This enables rendering output in the browser.
 
-    ::: danger
+    :::danger
     A number of things can go wrong in this step. You will see an error in the console if the binding is performed too late (after a VTK render call), or when the canvas selector has a spelling mistake.
     ```js
     vtkWebAssemblyOpenGLRenderWindow (0x1d3c80): Error (0) initializing WebGL2.
@@ -125,7 +125,7 @@ UI callbacks can access the wasm module using the `Module` variable.
 </Tabs>
 
 
-::: tip
+:::tip
 You can also use the `-sMODULARIZE` + `-sEXPORT_NAME=createModule` emscripten link options which offer a different approach to instantiating
 the wasm runtime.
 That approach lets you call a function `createModule({...options})` that returns a Promise resolving with a handle to the wasm runtime.
