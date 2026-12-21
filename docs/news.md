@@ -1,3 +1,181 @@
+## Defer render window resizes requested during a frame in the webgpu backend
+
+__December 20, 2026__
+
+The webgpu render window now defers a `SetSize()` that arrives while a frame is suspended on an asynchronous WebGPU call and applies it at the next `Render()`. Previously, the viewport and scissor of the in-flight frame changed while its attachments kept the old size, so WebGPU rejected the command buffer. See [vtk/vtk!14158](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14158) for details.
+
+## Render volumes with the WebGPU backend in VTK.wasm
+
+__December 19, 2026__
+
+VTK.wasm now links _RenderingVolumeWebGPU_, so when you prefer the WebGPU backend, `vtkGPUVolumeRayCastMapper` hands out `vtkWebGPUVolumeRayCastMapper` instead of the OpenGL mapper and your volumes render. That mapper is also serializable now, letting you reach settings such as adaptive sampling and empty space skipping from JavaScript, including the per-port volume properties stored under `VolumeProperties`. See [vtk/vtk!14235](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14235) for details.
+
+## 9.7.3 is now available!
+
+__December 20, 2026__
+
+You can install the equivalent python wheel with the command
+
+```sh
+pip install "vtk==9.7.3"
+```
+
+The WASM bundle is available here:
+1. [vtk-9.7.3-wasm32-emscripten.tar.gz](https://gitlab.kitware.com/vtk/vtk/-/package_files/8503/download)
+2. [vtk-9.7.3-wasm64-emscripten.tar.gz](https://gitlab.kitware.com/vtk/vtk/-/package_files/8509/download)
+
+## 9.7.20261220 is now available!
+
+__December 20, 2026__
+
+You can install the equivalent python wheel with the command
+
+```sh
+pip install "vtk==9.7.20261220.dev0" --extra-index-url https://wheels.vtk.org
+```
+
+The WASM bundle is available here:
+1. [vtk-9.7.20261220-wasm32-emscripten.tar.gz](https://gitlab.kitware.com/vtk/vtk/-/package_files/8493/download)
+2. [vtk-9.7.20261220-wasm64-emscripten.tar.gz](https://gitlab.kitware.com/vtk/vtk/-/package_files/8494/download)
+
+## Move serialization tests next to the classes they test
+
+__December 19, 2026__
+
+VTK now places serialization tests in the modules of the classes they cover, such as _CommonCore_, _CommonDataModel_, _RenderingCore_ and _ChartsCore_, so they run without requiring Python wrapping. A new `vtkTestSerDesSession` helper in _TestingCore_ sends an object between two independent marshal contexts, replacing the hand-written round-trip functions in existing C++ tests, while _SerializationManager_ keeps only the tests of `vtkObjectManager` itself. See [vtk/vtk!14216](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14216) for details.
+
+## Extend WebGPU Slang customization with storage buffers, Python mappers and surface LIC
+
+__December 19, 2026__
+
+You can now feed arbitrary data arrays to Slang shader hooks as read-only or compute-filled storage buffers, draw instanced templates with explicit bounds, and let a mapper install its own shader property, including from pure Python through `VTKPythonMapperBase`. VTK also adds `vtkWebGPUSurfaceLIC`, which runs image-space line integral convolution on what Slang hooks write into the ids target, plus interactive fragment uniforms that take over while the desired update rate is high. See [vtk/vtk!14171](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14171) for details.
+
+## Preserve scalar and backface opacity in composite rendering
+
+__December 19, 2026__
+
+`vtkCompositePolyDataMapper` now honors per-vertex, per-cell and lookup-table alpha as well as backface property opacity when rendering with the webgl2 backend, matching desktop OpenGL output. Previously, `vtkOpenGLLowMemoryBatchedPolyDataMapper` overrode the computed fragment opacity with the block opacity, even when no block opacity was set. See [vtk/vtk!14271](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14271) for details.
+
+## Ship WebGPU support in VTK Python wheels
+
+__December 18, 2026__
+
+Installing VTK with `pip install vtk` now also pulls in `vtkdawn-binaries`, which provides Google's Dawn implementation of WebGPU. Until WebGPU becomes the default rendering backend, you can select it through the existing mechanisms, and importing _RenderingWebGPU_ points `VTK_WEBGPU_LIBRARY` at Dawn unless you already set that variable yourself. See [vtk/vtk!13981](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/13981) for details.
+
+## Speed up pixel read-back from WebGPU render windows
+
+__December 18, 2026__
+
+Reading pixels back from a `vtkWebGPURenderWindow` is now several times faster at every resolution, which speeds up `GetPixelData`, `GetRGBACharPixelData`, `vtkWindowToImageFilter`, screenshots, image regression tests and hardware selection. Unsigned char and selection id values now copy row by row, either as a block copy or a tight swizzle, instead of converting every component through a `std::function`. See [vtk/vtk!14191](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14191) for details.
+
+## Skip presenting frames in hidden WebGPU render windows
+
+__December 18, 2026__
+
+A WebGPU render window with `ShowWindow` off no longer copies to its surface or presents, so rendering no longer waits for the display refresh; on an Apple M1 Max, a hidden window rendering a 130k triangle sphere went from 8.2 ms to 0.3 ms per frame. You still read pixels from the offscreen color attachment as before, presenting resumes once the window is shown, and custom surfaces, externally owned windows, and web builds behave as they did. See [vtk/vtk!14194](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14194) for details.
+
+## Fix GLSL ES type errors in the volume ray cast shader
+
+__December 18, 2026__
+
+`vtkOpenGLGPUVolumeRayCastMapper` now compiles its shaders correctly under WebGL 2, so volumes using label map masks, isosurface or average-intensity blending, single-component 2D transfer functions, clipped voxel intensity shading, and opacity-derived normals render as expected. The generated GLSL now uses float literals and explicit `float()` conversions instead of relying on implicit int-to-float conversions that GLSL ES rejects. See [vtk/vtk!14234](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14234) for details.
+
+## Speed up TestSkyboxBlurToggle by dropping image-based lighting
+
+__December 18, 2026__
+
+The _RenderingCore_ test `TestSkyboxBlurToggle` no longer enables image-based lighting or a physically based material, since neither is needed to verify skybox blur toggling, gradient backgrounds, or tone mapping. The test now runs in 0.45 s with OpenGL and 1.21 s with WebGPU, instead of 3.40 s and 5.76 s, and no longer times out on macOS x86_64. See [vtk/vtk!14227](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14227) for details.
+
+## Clip actors sharing a mapper in their own model coordinates with the WebGPU backend
+
+__December 18, 2026__
+
+Actors that share a single mapper now apply clipping planes in their own model coordinates under the WebGPU backend, so each actor clips independently as expected. See [vtk/vtk!14248](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14248) for details.
+
+## Ray cast WebGPU volumes from Slang
+
+__December 17, 2026__
+
+`vtkWebGPUVolumeRayCastMapper` now compiles its ray caster and cell classification from Slang when you enable Slang globally with `VTK_WEBGPU_SLANG=1` or request it through `vtkWebGPUShaderProperty`. The Slang programs render identically to the WGSL ones in every supported blend mode, and the mapper falls back to WGSL if a program fails to compile. See [vtk/vtk!14155](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14155) for details.
+
+## Compile the WebGPU backend's own passes from Slang
+
+__December 17, 2026__
+
+The WebGPU backend now compiles its internal passes - background rendering, window presentation, depth readback, A-buffer resolve, cell-to-primitive conversion, culling, 2D context drawing, skybox and point cloud depth copies - from Slang, so `VTK_WEBGPU_SLANG=1` covers an entire frame instead of only mapper shaders. Each pass falls back to its WGSL source if the Slang compile fails, and `vtkWebGPUComputePass` gains `SetSlangShaderSource()` and `SetSlangShaderSourceFromPath()` along with shader rebuilding when the source changes. See [vtk/vtk!14154](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14154) for details.
+
+## Use indexed draws for opaque triangle meshes in the webgpu backend
+
+__December 16, 2026__
+
+The webgpu backend now draws eligible opaque triangle meshes with indexed draws on devices that support `PrimitiveIndex`, reusing point attributes across triangles and deriving original cell IDs from the fragment primitive index. Devices, geometry, or rendering modes that cannot use indexed draws keep the existing rendering path, and each actor records the indexed-draw decision in its pipeline keys so command recording always matches the pipeline's vertex-input behavior. See [vtk/vtk!14108](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14108) for details.
+
+## Composite translucent geometry through WebGPU render passes
+
+__December 16, 2026__
+
+Translucent geometry now draws correctly when a WebGPU renderer renders through render passes with deep framebuffer transparency enabled. `vtkWebGPUCameraPass` and `vtkWebGPUSSAAPass` now composite the A-buffer themselves, and `vtkWebGPUDeepFramebuffer` tracks its own allocation width so supersampled passes index fragments correctly. See [vtk/vtk!14173](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14173) for details.
+
+## Slice images on the GPU with vtkWebGPUImageResliceMapper
+
+__December 16, 2026__
+
+VTK now provides `vtkWebGPUImageResliceMapper` in the new _RenderingImageWebGPU_ module, which uploads the image once as a 3D texture and computes the slice in the fragment shader. Because `vtkImageResliceMapper` now instantiates through the object factory, you get GPU reslicing automatically when you link _RenderingImageWebGPU_, and the mapper falls back to the CPU reslice whenever the shader cannot reproduce the same result. See [vtk/vtk!14087](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14087) for details.
+
+## Render continuous cell boundaries in the WebGPU backend
+
+__December 15, 2026__
+
+Recovered edges of higher-order cells no longer look dashed in the WebGPU backend. `vtkRecoverGeometryWireframe` now preserves original point identity on its edge-flag array, and the WebGPU polydata mapper groups triangles into patches and strokes each patch boundary continuously, falling back to the previous per-triangle edges when device limits are exceeded. See [vtk/vtk!14067](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14067) for details.
+
+## Report a missing WebGPU implementation instead of crashing
+
+__December 15, 2026__
+
+When the WebGPU implementation library cannot be loaded, the WebGPU render window now reports once that it cannot render and skips its frames instead of crashing on the first render. `vtkWebGPURenderer` skips device rendering, pixel reads return zeros with an error rather than hanging, and `vtkWebGPUConfiguration::ProcessEvents()` does nothing without an instance. See [vtk/vtk!14189](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14189) for details.
+
+## Request a fallback software adapter in vtkWebGPUConfiguration
+
+__December 15, 2026__
+
+You can now set `ForceFallbackAdapter` on `vtkWebGPUConfiguration` to request the WebGPU implementation's software rasterizer, such as SwiftShader with Dawn, so rendering works on machines without a GPU. The environment variables `VTK_WEBGPU_BACKEND` and `VTK_WEBGPU_FORCE_FALLBACK_ADAPTER` select the backend and fallback adapter for new configurations without any code changes. See [vtk/vtk!14148](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14148) for details.
+
+## Fix impostor vertex construction with MSVC
+
+__December 15, 2026__
+
+Impostor vertex construction now works correctly when VTK is built with MSVC, which fixes the failing WebGPU impostor rendering test. See [vtk/vtk!14186](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14186) for details.
+
+## Update WebGPU polydata mapper inputs during rendering
+
+__December 14, 2026__
+
+`vtkWebGPUPolyDataMapper` now updates its producer's output port during GPU resource synchronization and tracks which mesh its buffers represent, so replacing the input or editing an upstream filter takes effect on the next render. Composite glyphs also upload instance data after the previous mesh's GPU resources are released, which keeps them visible and pickable when their scale or source mesh changes. See [vtk/vtk!14166](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14166) for details.
+
+## Fix smeared label glyphs in vtkBatchedLabeledDataMapper under WebGPU backend
+
+__December 14, 2026__
+
+Labels drawn by `vtkBatchedLabeledDataMapper` now render correctly with the WebGPU backend, including the tick labels of grid axes. Previously, the label quads were drawn as a triangle strip, so the joining triangles spanned the glyph, background, and frame quads and smeared copies of the glyph atlas beside each label; they are now drawn as a triangle list. See [vtk/vtk!14190](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14190) for details.
+
+## Fix composite block opacity in the WebGPU backend
+
+__December 14, 2026__
+
+Composite block opacity now behaves correctly in the WebGPU backend: explicit parent and leaf overrides replace the actor opacity, while blocks without an override inherit the current actor opacity, even when several actors share a mapper. Previously, block opacity could be ignored when scalar coloring was enabled, or applied twice on top of the actor opacity. See [vtk/vtk!14184](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14184) for details.
+
+## Compile out unused WebGPU volume features for faster shader compilation
+
+__December 14, 2026__
+
+The WebGPU volume ray cast shader now tests its pipeline constants first, so code for features that no volume in a pipeline uses drops out instead of remaining in the shader. You get much faster shader compilation, especially on software adapters such as SwiftShader, with no change in rendering. See [vtk/vtk!14149](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14149) for details.
+
+## Draw billboard text on the first frame with the webgpu backend
+
+__December 14, 2026__
+
+Billboard text, such as grid axes titles drawn with `vtkBillboardTextActor3D`, now appears in the very first frame rendered by the webgpu backend. The renderer re-checks for translucent geometry after props update, and placeholder buffers now match the binding sizes the shaders require, so the first frame no longer fails WebGPU validation. See [vtk/vtk!14193](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14193) for details.
+
 ## Fix composite block opacity in the WebGPU backend
 
 __December 14, 2026__
