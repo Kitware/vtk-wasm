@@ -2,146 +2,80 @@
 title: "Embind"
 ---
 
-import { Tabs, TabItem } from "@astrojs/starlight/components";
 import Snippet from "../../../../components/Snippet.astro";
 
-In this approach, you'll code an interactive WebAssembly application that responds to user actions, such as moving sliders on the web page using C++! You'll also enable mouse and keyboard interaction, set up an HTML page with a canvas element, and connect this canvas to a `vtkRenderWindow` and `vtkRenderWindowInteractor` for rendering and interaction.
+This guide builds an interactive WebAssembly application in C++: a cone rendered into an HTML canvas, with mouse and keyboard interaction, and sliders on the page that change the cone's resolution and height. The full source is [`examples/cpp/cone/main.cpp`](https://github.com/Kitware/vtk-wasm/blob/main/examples/cpp/cone/main.cpp).
 
-## Write native code in C++
-In the following code, a `vtkConeSource` generates polygonal geometry, which is rendered by a `vtkPolyDataMapper`. We also wrap the C++ functions `void setConeResolution(int)` and `void setConeHeight(double)` to JavaScript and connect them to separate sliders that allow adjusting the cone's resolution and height, respectively.
+## Write the C++ code
 
-<Tabs>
-<TabItem label="Directly expose C functions">
+### Expose C functions
 
-<Snippet file="examples/cpp/cone/main.cpp" region="emscriptenKeepalive" title="Directly expose C functions" lang="cpp" />
+Functions that take or return simple C types can be exported with the `EMSCRIPTEN_KEEPALIVE` macro. JavaScript sees them with a `_` prefix: `setConeResolution` becomes `_setConeResolution`.
 
-</TabItem>
-<TabItem label="Bind C++ functions with embind">
+<Snippet file="examples/cpp/cone/main.cpp" region="emscriptenKeepalive" lang="cpp" />
 
-<Snippet file="examples/cpp/cone/main.cpp" region="embindFunctions" title="Bind C++ functions with embind" lang="cpp" />
-
-</TabItem>
-<TabItem label="Argument parsing">
-
-<Snippet file="examples/cpp/cone/main.cpp" region="args" title="Argument parsing" lang="cpp" />
-
-</TabItem>
-<TabItem label="VTK setup">
-
-<Snippet file="examples/cpp/cone/main.cpp" region="vtk" title="VTK setup" lang="cpp" />
-
-</TabItem>
-<TabItem label="Bind canvas">
-
-<Snippet file="examples/cpp/cone/main.cpp" region="bindCanvas" title="Bind canvas" lang="cpp" />
-
-</TabItem>
-<TabItem label="Cleanup globals">
-
-<Snippet file="examples/cpp/cone/main.cpp" region="coneSourceLifecycle" title="Cleanup globals" lang="cpp" />
-
-</TabItem>
-<TabItem label="Start interactor">
-
-<Snippet file="examples/cpp/cone/main.cpp" region="interactor" title="Start interactor" lang="cpp" />
-
-</TabItem>
-<TabItem label="Full code (main.cpp)">
-
-<Snippet file="examples/cpp/cone/main.cpp" title="Full code (main.cpp)" lang="cpp" />
-
-</TabItem>
-</Tabs>
-
-Explaination:
-The referenced sections from [`examples/cpp/cone/main.cpp`](https://github.com/Kitware/vtk-wasm/blob/main/examples/cpp/cone/main.cpp) demonstrate the following:
-
-- **Directly expose C functions**
-
-    Native functions which take or return simple C data types can be wrapped conveniently
-    with an `EMSCRIPTEN_KEEPALIVE` macro. This macro makes the function available in JavaScript with a prefix `_`. Here,
-    a C symbol `setConeResolution` becomes `_setConeResolution`.
-
-    :::caution
-    Symbols that are wrapped using `EMSCRIPTEN_KEEPALIVE` must have C-style linkage (`extern "C"`), otherwise the symbol name will be mangled like `__Z17setConeResolutioni` which is no fun!
-    :::
-
-- **Bind C++ functions with embind**
-
-    You can wrap any C++ function to JavaScript using the `emscripten::function` construct. Member functions of classes can be wrapped with `emscripten::class`. Emscripten does the to and fro conversion for methods that take or return complex types like `std::string`. You can learn more about this style of wrapping at [emscripten.org/docs](https://emscripten.org/docs/porting/connecting_cpp_and_javascript/embind.html).
-
-- **Argument parsing**
-
-    Command-line arguments allow configuration of the application at startup. This is similar to how you would parse arguments in desktop applications. In WASM, arguments are passed via the `arguments` key to the wasm module object.
-
-- **VTK setup**
-
-    Initialize the VTK pipeline by creating a cone source, mapper, actor, renderer, and render window.
-
-- **Bind canvas**
-
-    Connect the HTML canvas element to the VTK render window. This enables rendering output in the browser.
-
-    :::danger
-    A number of things can go wrong in this step. You will see an error in the console if the binding is performed too late (after a VTK render call), or when the canvas selector has a spelling mistake.
-    ```js
-    vtkWebAssemblyOpenGLRenderWindow (0x1d3c80): Error (0) initializing WebGL2.
-    vtkWebAssemblyOpenGLRenderWindow (0x1d3c80): Failed to create Emscripten opengl context Uncaught (in promise) TypeError: Cannot read properties of undefined (reading 'getParameter')
-    at emscriptenWebGLGet (main.js:1:12409402)
-    at _glGetIntegerv (main.js:1:12411165)
-    at 023050d2:0xc1103
-    at 023050d2:0x4d5c4b
-    at 023050d2:0x4a73b9
-    at 023050d2:0x17d647
-    at 023050d2:0x4d3d4a
-    at 023050d2:0x7108c8
-    at callMain (main.js:1:12453949)
-    at doRun (main.js:1:12454368)
-    ```
-    :::
-
-- **Cleanup globals**
-
-    We ensure that global objects are cleaned up when the interactor gets deleted by doing cleanup in a callback function that observes the `DeleteEvent` on the render window interactor. This application uses globals
-    so that wrapped functions like `setConeResolution` and `render` can access the `vtkConeSource` object and `vtkRenderWindow` object respectively.
-
-- **Start interactor**
-
-    Sets up and starts the VTK render window interactor, enabling mouse and keyboard interaction with the rendered scene.
-
-The full code combines these steps to create a minimal interactive 3D visualization in the browser using VTK, C++, and Embind.
-
-## Interface to the web with HTML
-The HTML provides a canvas with `id` "vtk-wasm-canvas". It also passes the resolution of cone and the canvas selector argument strings to the main wasm program using the `arguments` key in the `Module` dictionary.
-The `main.js` script is generated by emscripten. It checks whether a variable named `Module` is defined in the global scope and imports the configuration like program arguments, canvas, etc from the `Module` object.
-UI callbacks can access the wasm module using the `Module` variable.
-
-<Tabs>
-<TabItem label="Full HTML (index.html)">
-
-<Snippet file="docs/public/demo/cpp-app-1/index.html" title="Full HTML (index.html)" lang="html" />
-
-</TabItem>
-</Tabs>
-
-
-:::tip
-You can also use the `-sMODULARIZE` + `-sEXPORT_NAME=createModule` emscripten link options which offer a different approach to instantiating
-the wasm runtime.
-That approach lets you call a function `createModule({...options})` that returns a Promise resolving with a handle to the wasm runtime.
-See [emscripten.org/docs](https://emscripten.org/docs/tools_reference/settings_reference.html#modularize) for more information.
+:::caution
+These functions need C linkage (`extern "C"`). Otherwise the exported name is mangled, for example `__Z17setConeResolutioni`.
 :::
 
-## Build system
-Finally, the CMake code creates a WASM executable by compiling the C++ source code and linking with VTK libraries.
+### Bind C++ functions with embind
 
-<Tabs>
-<TabItem label="Full CMake (CMakeLists.txt)">
+`emscripten::function` exports any C++ function, and `emscripten::class_` exports classes and their member functions. Embind converts types such as `std::string` in both directions. See the [embind documentation](https://emscripten.org/docs/porting/connecting_cpp_and_javascript/embind.html).
 
-<Snippet file="examples/cpp/cone/CMakeLists.txt" title="Full CMake (CMakeLists.txt)" lang="cmake" />
+<Snippet file="examples/cpp/cone/main.cpp" region="embindFunctions" lang="cpp" />
 
-</TabItem>
-</Tabs>
+### Parse arguments
+
+The program reads its command-line arguments as it would on the desktop. In the browser, they come from the `arguments` key of the `Module` object (see [the HTML page](#write-the-html-page)).
+
+<Snippet file="examples/cpp/cone/main.cpp" region="args" lang="cpp" />
+
+### Set up VTK
+
+Create the cone source, mapper, actor, renderer and render window.
+
+<Snippet file="examples/cpp/cone/main.cpp" region="vtk" lang="cpp" />
+
+### Bind the canvas
+
+Connect the HTML canvas to the render window and the interactor.
+
+<Snippet file="examples/cpp/cone/main.cpp" region="bindCanvas" lang="cpp" />
+
+:::danger
+Binding fails when it happens after the first render, or when the canvas selector is misspelled. The console then shows:
+
+```text
+vtkWebAssemblyOpenGLRenderWindow (0x1d3c80): Error (0) initializing WebGL2.
+vtkWebAssemblyOpenGLRenderWindow (0x1d3c80): Failed to create Emscripten opengl context Uncaught (in promise) TypeError: Cannot read properties of undefined (reading 'getParameter')
+```
+:::
+
+### Clean up globals
+
+The exported functions reach the `vtkConeSource` and `vtkRenderWindow` through globals. An observer on the interactor's `DeleteEvent` releases them.
+
+<Snippet file="examples/cpp/cone/main.cpp" region="coneSourceLifecycle" lang="cpp" />
+
+### Start the interactor
+
+<Snippet file="examples/cpp/cone/main.cpp" region="interactor" lang="cpp" />
+
+## Write the HTML page
+
+The page has a canvas with the id `vtk-wasm-canvas`. Before it loads `main.js`, which emscripten generates, it defines a global `Module` object. Its `arguments` key passes the cone resolution and the canvas selector to the program. The slider callbacks call the exported functions through `Module`.
+
+<Snippet file="docs/public/demo/cpp-app-1/index.html" lang="html" />
+
+:::tip
+With the `-sMODULARIZE -sEXPORT_NAME=createModule` link options, emscripten generates a `createModule({...options})` function instead, which returns a Promise of the module. See the [MODULARIZE setting](https://emscripten.org/docs/tools_reference/settings_reference.html#modularize).
+:::
+
+## Build with CMake
+
+CMake compiles `main.cpp` into a WebAssembly executable linked against VTK.
+
+<Snippet file="examples/cpp/cone/CMakeLists.txt" lang="cmake" />
 
 ## Result
 

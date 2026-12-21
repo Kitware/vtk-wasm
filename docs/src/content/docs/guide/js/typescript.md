@@ -2,44 +2,36 @@
 title: "TypeScript types"
 ---
 
-`@kitware/vtk-wasm` ships hand-written types for the runtime and session API
-(`loadAsync`, `StandaloneSession`, the proxy plumbing, ...). The per-class VTK
-surface — every `session.vtk.vtkXxx(...)` constructor and the methods and
-properties on the objects it returns — is **generated on demand** from the exact
-VTK.wasm bundle your app loads.
+`@kitware/vtk-wasm` ships types for its runtime and session API: `loadAsync`, `StandaloneSession`, the proxy members and so on. The types of the VTK classes, every `session.vtk.vtkXxx(...)` and the objects it returns, are generated from the VTK.wasm bundle your app loads.
 
-## Why generate locally?
+They are generated rather than shipped because they depend on the bundle: the package version is independent of the VTK version, and the class descriptions (`types/*.json`) ship inside the bundle and differ by VTK version and architecture.
 
-The wrapper's npm version is independent of the VTK version, and the per-class
-serdes manifests (`types/*.json`) that describe the type surface ship _with the
-VTK.wasm binary_ — they vary by VTK version and by architecture (wasm32 vs
-wasm64). Bundling a single snapshot in the package would type the wrong VTK for
-most users. Instead, a CLI derives the types from the binary you actually use,
-so they always match — releases, nightlies, and custom builds alike.
+:::note
+Only the dated dev bundles include `types/*.json` so far. Release bundles do not.
+:::
 
 ## Generate the declarations
 
-Point the `vtk-wasm gen-types` CLI at the same bundle you pass to
-[`loadAsync`](/vtk-wasm/guide/js/loading/):
+Run `vtk-wasm gen-types` on the bundle you pass to [`loadAsync`](/vtk-wasm/guide/js/loading/):
 
 ```bash
 npx vtk-wasm gen-types \
-  --url https://.../vtk-9.5.1-wasm32.tar.gz \
+  --url https://raw.githack.com/Kitware/vtk-wasm/dist/latest/vtk-wasm32-emscripten.tar.gz \
   --out src/vtk-wasm.gen.d.ts
 ```
 
-`--url` accepts a `.tar.gz` bundle as a local path or an `http(s)` URL. If you
-already have the manifests unpacked, use `--in <dir>` (repeatable) instead. The
-default `--out` is `./vtk-wasm.gen.d.ts`.
+- `--url` takes a `.tar.gz` bundle, as a local path or an `http(s)` URL.
+- `--in <dir>` reads already unpacked `types/*.json` files instead. Repeat it for several directories.
+- `--out` defaults to `./vtk-wasm.gen.d.ts`.
 
-Make sure the output file is picked up by your `tsconfig.json` `include` (a file
-under `src/` usually is). That is all — no imports or configuration at your call
-sites:
+Make sure your `tsconfig.json` `include` covers the output file (a file under `src/` usually is). No imports are needed where you use the types:
 
 ```ts
 import { loadAsync } from "@kitware/vtk-wasm";
 
-const runtime = await loadAsync({ url: "/vtk-9.5.1-wasm32.tar.gz" });
+const runtime = await loadAsync({
+  url: "https://raw.githack.com/Kitware/vtk-wasm/dist/latest/vtk-wasm32-emscripten.tar.gz",
+});
 const session = runtime.createStandaloneSession();
 
 const cone = session.vtk.vtkConeSource({ resolution: 32 }); // typed vtkConeSource
@@ -47,47 +39,16 @@ cone.update(0);
 const output = cone.getOutput(); // typed vtkPolyData
 ```
 
-Only methods VTK marks `maySuspend` return a `Promise` (their generated
-signature is `Promise<T>`); every other proxy method returns synchronously, so
-no `await` is needed.
+The generated file is a [module augmentation](https://www.typescriptlang.org/docs/handbook/declaration-merging.html#module-augmentation) of `@kitware/vtk-wasm` that adds every VTK class in the bundle to the `VtkNamespace` interface. Methods that can suspend return `Promise<T>`; see [Call methods](/vtk-wasm/guide/js/primer/#call-methods).
 
-The generated file is a
-[module augmentation](https://www.typescriptlang.org/docs/handbook/declaration-merging.html#module-augmentation)
-(`declare module "@kitware/vtk-wasm" { ... }`) that merges a precise signature
-for every VTK class in your bundle into the open `VtkNamespace` interface.
+Without generated types, everything still compiles: `session.vtk.vtkAnything(...)` type-checks and returns a plain `vtkObject`, with the proxy members (`$id`, `$set`, `$observe`, ...) typed. You only lose the per-class checks.
 
-## Fallback without generated types
+## wasm32 and wasm64
 
-If you skip generation, everything still compiles: `VtkNamespace` carries a loose
-index signature, so `session.vtk.vtkAnything(...)` type-checks and returns the
-base `vtkObject` — with the proxy plumbing (`$id`, `$set`, `$observe`, ...) fully
-typed. You lose per-class property/method checking until you generate.
+The VTK build fixes the size of C++ integer types, so 32-bit integers become `number` and 64-bit integers become `bigint`. The wasm32 and wasm64 bundles therefore differ wherever 64-bit integers appear. If you ship both, generate the types from the one you use most.
 
-## Architecture note
+## Subclasses and overloads
 
-The manifests are architecture-specific: word-width C++ types are already baked
-to a concrete width by the VTK build (32-bit integers → `number`; 64-bit
-integers → `bigint`). The CLI is arch-agnostic — it simply reflects whatever
-bundle you feed it. If you ship both wasm32 and wasm64, generate against your
-**primary** architecture; the two differ only where 64-bit integer types appear.
+In the generated types, a parameter or property that takes a VTK object accepts that class and its subclasses, as in C++: a `vtkPolyDataMapper` is accepted where a `vtkMapper` is expected, and a `vtkRenderer` is rejected. TypeScript's structural typing alone would sometimes reject the subclass, because a subclass can redeclare an inherited method with a different signature.
 
-## A note on C++ overloads
-
-VTK's C++ overloads collapse to a single surviving signature per class in the
-serdes manifest, and signature hiding means a subclass sometimes redeclares an
-inherited method with an incompatible signature — so a subclass (e.g.
-`vtkPolyDataMapper`) is not always _structurally_ assignable to its base (e.g.
-`vtkMapper`).
-
-The generated types mirror C++'s **nominal** typing instead: every interface
-carries a phantom `$brands` member listing its full ancestor chain, and every
-class-typed parameter or settable property is typed `VtkRef<"vtkMapper">` —
-"anything branded as a vtkMapper". Passing a `vtkPolyDataMapper` where a
-`vtkMapper` is expected therefore just works, with no casts and no `$set`
-detour, while passing an unrelated class (say, a `vtkRenderer`) is still a
-compile error. Return values keep the full structural interface, so
-autocomplete on results is unaffected. `$brands` never exists at runtime.
-
-One limit: _direct assignment_ to a class-typed property on the main interface
-(`actor.mapper = mapper`) is still checked structurally. Set such properties
-through the constructor (`vtk.vtkActor({ mapper })`) or `$set` instead.
+One exception: assigning to such a property directly (`actor.mapper = mapper`) can still be rejected. Pass it to the constructor instead (`vtk.vtkActor({ mapper })`) or use `$set`.

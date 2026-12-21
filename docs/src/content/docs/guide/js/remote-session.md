@@ -2,19 +2,9 @@
 title: "Remote Session"
 ---
 
-A **remote session** mirrors a scene that lives on a server. The server owns the real VTK pipeline; the browser receives serialized object **state** plus binary **blobs**, registers them into a local WebAssembly scene, and renders. This is the model used by [trame](/vtk-wasm/guide/trame/) and the [data viewer](/vtk-wasm/guide/viewer/).
+A remote session mirrors a scene that a server owns. The server runs the VTK pipeline. The browser receives each object's serialized **state** and the binary **blobs** it references, rebuilds the scene in WebAssembly, and renders it. See [Sessions](/vtk-wasm/guide/js/loading/#sessions) for when to use one.
 
-Use a remote session when the data is large, generated server-side, or shared across clients. For purely in-browser work, reach for a [Standalone Session](/vtk-wasm/guide/js/standalone-session/) instead.
-
-Create one from a [runtime](/vtk-wasm/guide/js/loading/):
-
-```js
-import { loadAsync } from "@kitware/vtk-wasm";
-
-const runtime = await loadAsync({ url: VTK_WASM_BUNDLE_URL });
-const remote = runtime.createRemoteSession();
-```
-
+The example below runs in this HTML page:
 
 ```html title="index.html"
 <!doctype html>
@@ -36,29 +26,27 @@ const remote = runtime.createRemoteSession();
 
 ## Wire up the network
 
-A remote session does not know how to reach your server. You supply three async fetchers through [`bindNetwork`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#bindnetwork) — one for state, one for blobs, one for status — and the session calls them whenever it needs data:
+The session does not know how to reach your server. Give it three async functions through [`bindNetwork`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#bindnetwork), one each for state, blobs and status. It calls them when it needs data:
 
 ```js
 remote.bindNetwork(fetchState, fetchHash, fetchStatus);
 ```
 
-Each fetcher wraps one server RPC. The trame server side lives in [protocol.py](https://github.com/Kitware/trame-vtklocal/blob/master/src/trame_vtklocal/module/protocol.py); a typical client implementation just forwards the arguments over your transport (e.g. `session.call("vtklocal.get.state", [vtkId])`).
+Each function wraps one server call and usually just forwards its argument over your transport, for example `session.call("vtklocal.get.state", [vtkId])`. For trame's server side, see [protocol.py](https://github.com/Kitware/trame-vtklocal/blob/master/src/trame_vtklocal/module/protocol.py).
 
-- **`fetchState(vtkId) => Promise<string>`** — given an object id, return that object's serialized **state** as a JSON string (the wire format). Backs `vtklocal.get.state`.
-
-- **`fetchHash(hash) => Promise<Uint8Array>`** — given a content hash, return the corresponding binary **blob**. The transport may hand you a `Blob` or a `TypedArray`, so convert the result to a `Uint8Array` before returning. Backs `vtklocal.get.hash`.
-
-- **`fetchStatus(renderWindowId) => Promise<Status>`** — given a render window id, return a manifest of **what exists and what changed since last time**, so the session knows what to pull on the next [`updateAsync`](#drive-updates). Backs `vtklocal.get.status`. The returned object carries:
-  - `ids` — `[id, mtime]` pairs for every object reachable from the render window
-  - `hashes` — content hashes of the blobs those objects reference
-  - `cameras` — ids of the active cameras; `force_push` and `ignore_ids` select which to push to the server or leave alone (e.g. to keep the client's local camera)
-  - `interactor` — the interactor id for the render window
+- **`fetchState(vtkId) => Promise<string>`** returns an object's state as a JSON string. trame serves it as `vtklocal.get.state`.
+- **`fetchHash(hash) => Promise<Uint8Array>`** returns the blob with that content hash. Convert a `Blob` or other `TypedArray` from your transport to a `Uint8Array`. trame serves it as `vtklocal.get.hash`.
+- **`fetchStatus(renderWindowId) => Promise<Status>`** returns what exists and what changed, so the next [`updateAsync`](#drive-updates) knows what to fetch. trame serves it as `vtklocal.get.status`. The status has:
+  - `ids`: `[id, mtime]` pairs for every object reachable from the render window
+  - `hashes`: the content hashes of the blobs those objects reference
+  - `cameras`: the ids of the active cameras. `force_push` and `ignore_ids` select which to push to the server and which to leave alone, for example to keep the client's camera.
+  - `interactor`: the render window's interactor id
 
 ## Hydrate a scene
 
-The example below stands in for a server with a handful of **canned object states**: a render window that owns a renderer whose `Background` is gray. The three fetchers read from that in-memory scene exactly as they would read from the wire, so the session hydrates and renders without any backend.
+This example replaces the server with fixed object states: a render window whose renderer has a gray background and a text actor. The three functions read this in-memory scene as they would read from the network, so the session renders it without a server.
 
-The state objects mirror what `vtklocal.get.state` returns: each carries an `Id`, a `ClassName`, its `SuperClassNames`, and the properties to apply. References to other objects are `{ "Id": n }`, and `fetchStatus` advertises every object so the session knows what to pull on the first [`updateAsync`](#drive-updates). This scene has no binary data, so `fetchHash` is never called.
+Each state has the shape `vtklocal.get.state` returns: an `Id`, a `ClassName`, its `SuperClassNames` and the properties to set. A reference to another object is `{ "Id": n }`. `fetchStatus` lists every object, so the first [`updateAsync`](#drive-updates) fetches them all. The scene has no binary data, so `fetchHash` is never called.
 
 ```js
 const runtime = await vtkwasm.loadAsync({
@@ -162,7 +150,7 @@ await remote.updateAsync(RENDER_WINDOW_ID);
 
 ## Bring your own canvas
 
-The session never creates, moves, or removes canvas elements — you own them. Create a `<canvas>` and associate it with a render window via [`bindCanvas`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#bindcanvas), passing either the element itself or the `id` of one already in the DOM:
+The session never creates, moves or removes canvas elements. Create a `<canvas>` and attach it to a render window with [`bindCanvas`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#bindcanvas), passing the element or the `id` of a canvas in the page:
 
 ```js
 const canvas = document.createElement("canvas");
@@ -171,29 +159,27 @@ remote.bindCanvas(renderWindowId, canvas);           // pass the element directl
 remote.setSizeAsync(renderWindowId, 800, 600);       // size the canvas + render window
 ```
 
-Passing the element directly registers it with Emscripten's `specialHTMLTargets`, so the canvas needs neither an `id` nor to be attached to the document — handy for off-screen or framework-managed canvases. (On builds that don't expose `specialHTMLTargets`, the canvas must have an `id` so a CSS selector can be used instead.)
+A canvas passed as an element needs no `id` and does not have to be in the document, which suits off-screen or framework-managed canvases. Builds without emscripten's `specialHTMLTargets` are the exception: there the canvas needs an `id`.
 
-When the canvas goes away, [`unbindCanvas`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#unbindcanvas) removes the listeners, unregisters the target, and forgets the mapping, leaving the element itself untouched.
+[`unbindCanvas`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#unbindcanvas) removes the event listeners and the binding, and leaves the element in place.
 
 ## Drive updates
 
-Call [`updateAsync`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#updateasync) to pull the latest server state for a render window and render it.
+[`updateAsync`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#updateasync) fetches the render window's latest state from the server and renders it.
 
 ```js
 await remote.updateAsync(renderWindowId);
 ```
 
-To surface download progress (state + blob counts), register a callback with [`addProgressCallback`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#addprogresscallback); it returns a function that removes the callback.
+To show download progress, as counts of states and blobs, register a callback with [`addProgressCallback`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#addprogresscallback). It returns a function that removes the callback.
 
 ## Reading state
 
-Once synchronized, inspect objects locally without another round trip via [`getState`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#getstate) and [`getStateValue`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#getstatevalue), or get a controllable proxy with [`getVtkObject`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#getvtkobject).
+After an update, [`getState`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#getstate) and [`getStateValue`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#getstatevalue) read an object's state without asking the server.
 
 ## Objects are owned by the server
 
-The server owns the scene's object lifecycle, so a remote session **cannot create or destroy objects** from the client. The `remote.vtk` namespace exists only to *control existing* objects: use [`getVtkObject`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#getvtkobject) (or `remote.vtk.getVtkObject(id)`) to obtain a proxy for an object the server already created.
-
-Calling a constructor such as `remote.vtk.vtkActor()` or `proxy.$delete()` is a no-op: it logs a warning to the console and returns `undefined` / `false` rather than mutating the scene. To add or remove objects, do it on the server and pull the change in with [`update`](#drive-updates).
+The server creates and deletes the objects, so the client cannot. [`getVtkObject(id)`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#getvtkobject), also available as `remote.vtk.getVtkObject(id)`, returns a proxy that controls an existing object. Constructors such as `remote.vtk.vtkActor()` and `$delete()` only log a warning and return `undefined` or `false`. Add or remove objects on the server, then call [`updateAsync`](#drive-updates).
 
 ```js
 const actor = remote.getVtkObject(actorId); // ✅ control an existing object
@@ -205,12 +191,4 @@ actor.$delete();                             // ⚠️ warns, returns false
 
 ## Cleaning up
 
-[`remote.dispose()`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#dispose) frees the C++ session and detaches the interaction listeners from your canvases (the canvas elements are left in place). As with standalone sessions, `using` works too:
-
-```js
-using remote = runtime.createRemoteSession();
-```
-
----
-
-**Reference:** [`RemoteSession`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/) · [`VtkWasmRuntime`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/vtkwasmruntime/)
+[`remote.dispose()`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#dispose) frees the C++ session and removes the event listeners from your canvases, leaving the canvases in place. It also works with `using`, as [standalone sessions](/vtk-wasm/guide/js/standalone-session/#cleaning-up) do.

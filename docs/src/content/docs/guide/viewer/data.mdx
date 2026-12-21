@@ -5,46 +5,30 @@ title: "VTK.wasm viewer data format"
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 import Snippet from "../../../../components/Snippet.astro";
 
-While the viewer provides a convinient solution for sharing visualizations, it is also important to provide a simple approach for capturing such a scene into a standalone file.
-
-The `trame.widget.vtklocal.VtkLocal` widget provides a `save(file_name)` helper method that will ease such file creation. You can even see its usage within our trame examples. Once things stabilize, we may promote such method on the vtkObjectManager directly to ease access.
+The viewer loads a scene from a single `.wazex` file. In trame, the `vtklocal.LocalView` widget writes one with `save(file_name)`. The trame examples below export their scene when run with `--export`, and the HTML pages show it with the viewer.
 
 <Tabs>
-<TabItem label="Clipping (data)">
+<TabItem label="Clipping (export)">
 
-<Snippet file="examples/trame/widget/clip.py" region="export" title="Clipping (data)" lang="py" />
+<Snippet file="examples/trame/widget/clip.py" region="export" lang="py" />
 
 </TabItem>
 <TabItem label="Clipping (html)">
 
-<Snippet file="docs/public/demo/viewer-starfighter.html" title="Clipping (html)" />
+<Snippet file="docs/public/demo/viewer-starfighter.html" />
 
 </TabItem>
-<TabItem label="Picking (data)">
+<TabItem label="Picking (export)">
 
-<Snippet file="examples/trame/picking/pick.py" region="export" title="Picking (data)" lang="py" />
+<Snippet file="examples/trame/picking/pick.py" region="export" lang="py" />
 
 </TabItem>
 <TabItem label="Picking (html)">
 
-<Snippet file="docs/public/demo/viewer-porsche.html" title="Picking (html)" />
+<Snippet file="docs/public/demo/viewer-porsche.html" />
 
 </TabItem>
 </Tabs>
-
-<div style="width: 100%; height: 25vh; border-radius: 12px; overflow: hidden; margin: 1rem 0;">
-<iframe src="/vtk-wasm/demo/viewer-basic.html" style="width: 100%; height: 100%; border: none;">
-</iframe>
-</div>
-
-[Full Screen Viewer](/vtk-wasm/demo/viewer-basic.html)
-
-<div style="width: 100%; height: 25vh; border-radius: 12px; overflow: hidden; margin: 1rem 0;">
-<iframe src="/vtk-wasm/demo/viewer-porsche.html" style="width: 100%; height: 100%; border: none;">
-</iframe>
-</div>
-
-[Full Screen Viewer](/vtk-wasm/demo/viewer-porsche.html)
 
 <div style="width: 100%; height: 25vh; border-radius: 12px; overflow: hidden; margin: 1rem 0;">
 <iframe src="/vtk-wasm/demo/viewer-starfighter.html" style="width: 100%; height: 100%; border: none;">
@@ -52,3 +36,10 @@ The `trame.widget.vtklocal.VtkLocal` widget provides a `save(file_name)` helper 
 </div>
 
 [Full Screen Viewer](/vtk-wasm/demo/viewer-starfighter.html)
+
+<div style="width: 100%; height: 25vh; border-radius: 12px; overflow: hidden; margin: 1rem 0;">
+<iframe src="/vtk-wasm/demo/viewer-porsche.html" style="width: 100%; height: 100%; border: none;">
+</iframe>
+</div>
+
+[Full Screen Viewer](/vtk-wasm/demo/viewer-porsche.html)

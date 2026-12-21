@@ -2,47 +2,21 @@
 title: "Standalone Session"
 ---
 
-A **standalone session** runs everything in the browser: you create VTK objects, build a pipeline, and render to a canvas — all client-side, with no server involved. This is the most common way to use VTK.wasm.
-
-Create one from a [runtime](/vtk-wasm/guide/js/loading/):
+A standalone session runs everything in the browser: you create VTK objects, build a pipeline and render to a canvas, with no server. Create one from a [runtime](/vtk-wasm/guide/js/loading/):
 
 ```js
-import { loadAsync } from "@kitware/vtk-wasm";
-
-const BUNDLE = "https://raw.githack.com/Kitware/vtk-wasm/dist/latest/vtk-wasm32-emscripten.tar.gz";
-const runtime = await loadAsync({url: BUNDLE });
 const session = runtime.createStandaloneSession();
-
-const vtk = session.vtk; // the namespace
+const vtk = session.vtk;
 ```
 
-## The `vtk` namespace
+[`session.vtk`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/standalonesession/#vtk) is the namespace you create every object from: `vtk.vtkActor({ ... })` creates the C++ object and returns a proxy you use from JavaScript. The [Primer](/vtk-wasm/guide/js/primer/) shows how to work with these objects and render them. It gets the namespace from `await vtkwasm.ready`, which is the same object as `session.vtk`.
 
-[`session.vtk`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/standalonesession/#vtk) is the single object you create everything from. Calling `vtk.vtkActor({ ... })` instantiates the corresponding C++ class and returns a proxy you drive with plain JavaScript.
-
-The interaction patterns — creating objects, reading and writing properties, calling methods, observers, and rendering to a `<canvas>` — are covered in the [Primer on VTK.wasm](/vtk-wasm/guide/js/primer/). The primer reaches the namespace through the annotation shortcut (`vtkwasm.ready`); `session.vtk` is the exact same namespace obtained explicitly.
+For a C++ API the namespace does not expose, [`session.native`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/standalonesession/#native) gives you the underlying `vtkStandaloneSession`.
 
 ## Cleaning up
 
-When you are done, call [`session.dispose()`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/standalonesession/#dispose) to free the underlying C++ session and every object it owns:
-
-```js
-session.dispose();
-```
-
-Sessions also implement `Symbol.dispose`, so a `using` declaration disposes automatically at the end of the scope:
+[`session.dispose()`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/standalonesession/#dispose) frees the C++ session and every object it owns. This, not disposing the runtime, is what frees C++ memory. Sessions also support `using`, which disposes them at the end of the scope:
 
 ```js
 using session = runtime.createStandaloneSession();
-// ... session.dispose() runs automatically here
 ```
-
-Disposing a session is what actually reclaims C++ memory — see [Releasing a runtime](/vtk-wasm/guide/js/loading/#releasing-a-runtime) for why disposing the runtime is not enough.
-
-## Escape hatch
-
-If you need a C++ API that the namespace does not surface, [`session.native`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/standalonesession/#native) exposes the raw `vtkStandaloneSession`. Prefer `session.vtk` for everyday use.
-
----
-
-**Reference:** [`StandaloneSession`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/standalonesession/) · [`VtkWasmRuntime`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/vtkwasmruntime/)

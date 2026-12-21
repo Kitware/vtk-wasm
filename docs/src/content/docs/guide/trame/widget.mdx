@@ -5,33 +5,29 @@ title: "VTK 3D Widgets with VTK.wasm and trame"
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 import Snippet from "../../../../components/Snippet.astro";
 
-VTK 3D widgets let you interact with the 3D view in a way that you can drive a processing filter interactively.
-
-In the example below we cover how you can create such widget in plain VTK and how to enable it on the client within the WASM context.
+A VTK 3D widget lets you drive a filter by interacting with the 3D view. This example clips a dataset with a plane widget that runs in the browser.
 
 ![Clip Plane Widget](/vtk-wasm/assets/images/trame/clip.png)
 
-The code below highlight some important region and logic to understand.
-
 <Tabs>
-<TabItem label="VTK 3D Widget">
+<TabItem label="VTK 3D widget">
 
-<Snippet file="examples/trame/widget/clip.py" region="widget" title="VTK 3D Widget" lang="py" />
+<Snippet file="examples/trame/widget/clip.py" region="widget" lang="py" />
 
 </TabItem>
 <TabItem label="Trame widget">
 
-<Snippet file="examples/trame/widget/clip.py" region="trameWidget" title="Trame widget" lang="py" />
+<Snippet file="examples/trame/widget/clip.py" region="trameWidget" lang="py" />
 
 </TabItem>
 <TabItem label="State change">
 
-<Snippet file="examples/trame/widget/clip.py" region="trameChange" title="State change" lang="py" />
+<Snippet file="examples/trame/widget/clip.py" region="trameChange" lang="py" />
 
 </TabItem>
 <TabItem label="Full code (clip.py)">
 
-<Snippet file="examples/trame/widget/clip.py" title="Full code (clip.py)" lang="py" />
+<Snippet file="examples/trame/widget/clip.py" lang="py" />
 
 </TabItem>
 <TabItem label="requirements.txt">
@@ -41,12 +37,13 @@ The code below highlight some important region and logic to understand.
 </TabItem>
 </Tabs>
 
-## Explanation
+## How it works
 
-If we just focus on the trame integration of a 3D widget for WASM, we realize that there is 3 steps that needs to be followed.
+1. `view.register_vtk_object(widget)` creates the widget in the browser too, with its interactive behavior, and returns its id there.
+2. `view.listeners` copies values from browser-side objects into trame state when VTK events fire. It is a nested dictionary:
+   - The first level is the id of the object to observe.
+   - The second level is a VTK event name, such as `InteractionEvent`.
+   - The third level is the trame state variable to write. Its value is a dictionary whose entries are paths into the object's state, such as `(wasm_id, "WidgetRepresentation", "Origin")`. A path of just `(wasm_id,)` gives the object's full state.
+3. A `@change` handler on that state variable applies the values to the filter on the server and updates the view.
 
-1. First you need to register the widget to `vtklocal.LocalView` instance so the class get instantiated on the client side as well with all its behavior. This is done __line 126__ (`view.register_vtk_object(self.widget)`).
-2. Then we need to attach a listener to that widget and bind a trame state to some internal of the vtk objects that is living on the WASM side. For that we rely on the __listener__ property. The listener structure is a set of nested dictionaries where the root keys are the various VTK objects (WASM id of such object) on which you want to bind observers. The second layer is the name of the VTK event you want the system to listen to. The thrid layer is the trame state variable that will be update. Each trame state variable will be a JavaScript object itself where each key will be resolved via some property lookup on the WASM instance. For the final data lookup piece, you need to provide a path to the data you try to extract like the following examples `(wasm_id_of_vtk_object, PropertyName...)`. If you just put the `wasm_id`, you will get the full state of the corresponding vtkObject.
-3. Finally, on the trame state side, you need to listen to the variable so you can map to the filter and ask the widget to synchronize its data with the server. 
-
-The [__full working code__](https://github.com/Kitware/vtk-wasm/tree/main/examples/trame/widget) is also available. 
+The [full example](https://github.com/Kitware/vtk-wasm/tree/main/examples/trame/widget) is on GitHub.

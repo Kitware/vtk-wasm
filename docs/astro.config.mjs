@@ -95,7 +95,6 @@ gtag('config', 'G-LLSX9WG6YK');`,
           label: "For C++ developers",
           items: [
             { label: "Getting started", link: "/guide/cpp/" },
-            { label: "Building VTK", link: "/guide/cpp/setup/" },
             { label: "Embind", link: "/guide/cpp/embind/" },
           ],
         },

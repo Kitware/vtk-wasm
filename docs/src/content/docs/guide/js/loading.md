@@ -2,7 +2,7 @@
 title: "Loading VTK.wasm"
 ---
 
-Everything starts with a single call: [`loadAsync(options)`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/functions/loadasync/) returns a [`VtkWasmRuntime`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/vtkwasmruntime/) — a loaded WebAssembly module that acts as the factory for sessions.
+Everything starts with [`loadAsync(options)`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/functions/loadasync/). It loads the WebAssembly module and returns a [`VtkWasmRuntime`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/vtkwasmruntime/), which creates sessions.
 
 ```js
 import { loadAsync } from "@kitware/vtk-wasm";
@@ -12,43 +12,29 @@ const runtime = await loadAsync({
 });
 ```
 
-First you need `loadAsync` on the page. Pick whichever fits your setup (see [Adding VTK.wasm to a Project](/vtk-wasm/guide/js/integration/)):
+To get `loadAsync` onto your page, with a `<script>` tag or a bundler, see [Adding VTK.wasm to a Project](/vtk-wasm/guide/js/integration/).
 
-- [HTML Script Tag](/vtk-wasm/guide/js/integration/#html-script-tag) — no build step; `loadAsync` lives on the global `vtkwasm` object.
-- [Bundler](/vtk-wasm/guide/js/integration/#bundler-with-typescript) — `import { loadAsync } from "@kitware/vtk-wasm"`.
+## Options
 
-For the complete, generated list of exported functions and classes, see the [API Reference](/vtk-wasm/api/vtk-wasm/readme/).
+The [API reference](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/functions/loadasync/) lists every option with its type. The common ones:
 
-## Choosing options
+- **`url`**: a directory or a `.tar.gz` bundle to load from. Leave it out when the module is already loaded by a script. `wasmBaseName` (default `"vtk"`) and `urlIsGzip` adjust how the bundle is found.
+- **`rendering`**: `"webgl"` (default) or `"webgpu"`. WebGPU switches `exec` to `"async"`.
+- **`exec`**: `"sync"` (default) or `"async"`. Async enables WebGPU and non-blocking calls, and needs browser support for [JavaScript Promise Integration (JSPI)](https://v8.dev/blog/jspi).
+- **`print`** and **`printErr`**: receive the C++ `std::cout` and `std::cerr` output.
 
-`loadAsync` takes one options object. The most common choices are conceptual; the full list with types is in the [API reference](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/functions/loadasync/).
+Runtimes are cached per `(url, wasmBaseName, rendering, exec)`: calling `loadAsync` again with the same options returns the same runtime instead of loading a second copy.
 
-- **Where to load from** — `url` points at a directory or a `.tar.gz` bundle. Skip it when the module is already loaded as a script. `wasmBaseName` (default `"vtk"`) and `urlIsGzip` adjust how the bundle is located.
-- **Rendering backend** — `rendering: "webgl"` (default) or `"webgpu"`. WebGPU requires async execution and is switched on automatically.
-- **Execution mode** — `exec: "sync"` (default) or `"async"`. Async unlocks WebGPU and non-blocking calls but requires [JavaScript Promise Integration (JSPI)](https://v8.dev/blog/jspi) support in the browser.
-- **Console output** — pass `print` / `printErr` to pipe C++ `std::cout` / `std::cerr` to JavaScript.
+## Sessions
 
-## Runtimes are cached
-
-Runtimes are cached per `(url, wasmBaseName, rendering, exec)`. Calling `loadAsync` again with the same options returns the existing runtime instead of fetching and instantiating a second copy, so it is safe to call from multiple places.
-
-## Creating sessions
-
-A runtime does nothing on its own — it creates **sessions**:
+A runtime creates sessions, which hold the VTK objects:
 
 ```js
-const session = runtime.createStandaloneSession(); // in-browser rendering
-// or
-const remote = runtime.createRemoteSession();      // server-driven rendering
+const session = runtime.createStandaloneSession();
+const remote = runtime.createRemoteSession();
 ```
 
-- [Standalone Session](/vtk-wasm/guide/js/standalone-session/) — create and render VTK objects entirely in the browser.
-- [Remote Session](/vtk-wasm/guide/js/remote-session/) — mirror a scene driven by a server.
+- A [standalone session](/vtk-wasm/guide/js/standalone-session/) creates and renders VTK objects entirely in the browser. This is the common case.
+- A [remote session](/vtk-wasm/guide/js/remote-session/) mirrors a scene that a server owns. Use it when the data is large, produced on the server, or shared between clients. [trame](/vtk-wasm/guide/trame/) and the [data viewer](/vtk-wasm/guide/viewer/) use it.
 
-## Releasing a runtime
-
-Call [`runtime.dispose()`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/vtkwasmruntime/#dispose) (or use a `using` declaration) to drop it from the shared cache. Note that Emscripten cannot reclaim a runtime's heap before a page reload — disposing the **sessions** is what actually frees C++ memory.
-
----
-
-**Reference:** [`loadAsync`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/functions/loadasync/) · [`VtkWasmRuntime`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/vtkwasmruntime/)
+[`runtime.dispose()`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/vtkwasmruntime/#dispose) removes the runtime from the cache, but emscripten cannot free its memory before the page reloads. To free C++ memory, [dispose the sessions](/vtk-wasm/guide/js/standalone-session/#cleaning-up).

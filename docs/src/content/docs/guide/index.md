@@ -2,19 +2,13 @@
 title: "VTK.wasm"
 ---
 
-VTK.wasm lets you build new, or port existing VTK C++ applications to the web!
+VTK.wasm compiles VTK C++ to [WebAssembly](https://webassembly.org/), so you can build new VTK applications for the web or port existing ones. They run in the browser sandbox, which suits applications that do not need full access to the host device.
 
-[WebAssembly](https://webassembly.org/) (abbreviated Wasm) is a binary instruction format intended to be executed in a virtual machine, for example in a web browser. 
+Pick the guide that matches your background:
 
-With VTK.wasm, you can distribute your application as a web application that runs in a browser sandbox. This approach is suitable for web distributed applications that do not require full access to host device capabilities.
+- [**C++ developers**](/vtk-wasm/guide/cpp/): build VTK and your own C++ code for the web with CMake and emscripten.
+- [**JavaScript developers**](/vtk-wasm/guide/js/loading/): create 3D scenes from JavaScript with prebuilt VTK.wasm bundles.
+- [**Python developers**](/vtk-wasm/guide/trame/): render in the browser from Python with trame, without writing C++ or JavaScript.
+- [**Data viewer**](/vtk-wasm/guide/viewer/): embed a static 3D scene in a web page.
 
-Guides tailored for different developer backgrounds and needs:
-  - **C++ Developers:** Learn to build and port VTK applications to the web using WASM, CMake, and C++.
-  - **JavaScript Developers:** Use pre-built WASM bundles to create 3D scenes directly from JavaScript.
-  - **Python Developers (trame):** Leverage VTK.wasm rendering capabilities in Python with trame, no C++ or JavaScript required.
-
-Pre-requisite knowledge:
-- For general VTK usage, refer to the official [VTK documentation](https://vtk.org/).
-- For CMake, we strongly recommed the [CMake Tutorial](https://cmake.org/cmake/help/latest/guide/tutorial/index.html).
-
-The available guides won't cover VTK in general and will only use "simple VTK code" to demonstrate the usage of VTK in the WASM context relevant for your use case. For pure VTK questions, you should refer to the [examples website](https://examples.vtk.org/site/), [VTK API](https://vtk.org/doc/nightly/html/index.html) or the main [VTK website](https://vtk.org/).
+The guides use simple VTK code and only cover what is specific to WebAssembly. For VTK itself, see the [VTK examples](https://examples.vtk.org/site/), the [VTK API](https://vtk.org/doc/nightly/html/index.html) and [vtk.org](https://vtk.org/). For CMake, start with the [CMake tutorial](https://cmake.org/cmake/help/latest/guide/tutorial/index.html).
