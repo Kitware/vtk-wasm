@@ -133,6 +133,10 @@ function getIgnoreClassList(moduleName) {
   return Array.isArray(moduleStats?.ignoreClasses) ? moduleStats.ignoreClasses : [];
 }
 
+function getIgnoreReason(moduleName, className) {
+  return moduleCoverage.value?.get(moduleName)?.ignoreReasons?.get(className) || null;
+}
+
 function getClassEntries(moduleName) {
   const classSourceMap = new Map();
 
@@ -166,8 +170,9 @@ function getClassEntries(moduleName) {
       if (flags.manual) {
         statusParts.push('Manual');
       }
+      const ignoreReason = flags.ignore ? getIgnoreReason(moduleName, name) : null;
       if (flags.ignore) {
-        statusParts.push('Ignored');
+        statusParts.push(ignoreReason ? `Ignored · ${ignoreReason.code}` : 'Ignored');
       }
 
       const statusLabel = statusParts.join(' + ') || 'Unknown';
@@ -188,6 +193,9 @@ function getClassEntries(moduleName) {
         hasManual: flags.manual,
         hasIgnore: flags.ignore,
         isAvailable: flags.auto || flags.manual,
+        statusTitle: ignoreReason
+          ? [ignoreReason.description, ignoreReason.note].filter(Boolean).join('. ')
+          : flags.ignore ? 'Not reviewed yet' : '',
       };
     })
     .sort((leftEntry, rightEntry) => leftEntry.name.localeCompare(rightEntry.name));
@@ -243,10 +251,10 @@ const classStatusCounts = computed(() => {
   return counts;
 });
 
-function getTotalClassCount(moduleName) {
+function getApplicableClassCount(moduleName) {
   const moduleStats = moduleCoverage.value?.get(moduleName);
-  return typeof moduleStats?.totalCount === 'number' && !Number.isNaN(moduleStats.totalCount)
-    ? moduleStats.totalCount
+  return typeof moduleStats?.applicableCount === 'number' && !Number.isNaN(moduleStats.applicableCount)
+    ? moduleStats.applicableCount
     : 0;
 }
 
@@ -434,7 +442,7 @@ function getClassNameHighlightParts(className) {
                         <span class="progress-badge-label">
                           {{ formatCoverage(getCoveragePercent(row.module)) }} ·
                           ({{ getAutoClassList(row.module).length + getManualClassList(row.module).length }} /
-                          {{ getTotalClassCount(row.module) }}) available
+                          {{ getApplicableClassCount(row.module) }}) available
                         </span>
                       </button>
                     </div>
@@ -476,7 +484,8 @@ function getClassNameHighlightParts(className) {
                             </a>
                           </td>
                           <td>
-                            <span class="status-flag" :class="getClassStatusClass(entry)">
+                            <span class="status-flag" :class="getClassStatusClass(entry)"
+                              :title="entry.statusTitle || undefined">
                               {{ entry.statusLabel }}
                             </span>
                           </td>
