@@ -4,14 +4,10 @@ title: "Module Availability"
 
 import ModulesCoverageTable from "../../../components/ModulesCoverageTable.astro";
 
-This table shows which classes of each VTK module JavaScript can use. VTK lists each class as [auto-marshalled](https://github.com/Kitware/VTK/blob/master/Utilities/Marshalling/VTK_MARSHALAUTO.txt), [manually marshalled](https://github.com/Kitware/VTK/blob/master/Utilities/Marshalling/VTK_MARSHALMANUAL.txt) or [ignored](https://github.com/Kitware/VTK/blob/master/Utilities/Marshalling/ignore.txt). The table reflects VTK's `master` branch when the site was built, so the latest VTK.wasm binary may not have some of these classes yet.
+This table lists VTK modules that declare `INCLUDE_MARSHAL`. A class counts as available when the development bundle includes a matching JSON type manifest. **Auto** and **Manual** describe the serialization hints in the corresponding VTK header.
 
-Classes that are not meant to be serialized, such as internal helpers, static utilities, deprecated classes and headers without a `vtkObjectBase` class, do not count towards a module's coverage. The class list shows why each class is ignored; hover over the reason code for details from [ignore_reasons.json](https://github.com/Kitware/VTK/blob/master/Utilities/Marshalling/ignore_reasons.json).
+A module is **Available** when the bundle includes all applicable classes, **Partial** when it includes some, and **Unavailable** when it includes none. Coverage excludes headers that VTK identifies as deprecated, internal, redundant, serialization infrastructure or unrelated to VTK objects.
 
-A module is **Available** when every class that counts towards its coverage can be marshalled, and **Partial** otherwise.
-
-:::tip
-Search by module or class name. Click a module's coverage bar to see its classes.
-:::
+Search by module or class name and expand a coverage bar to see individual headers. Hover over an ignored class's reason code for details when VTK provides them.
 
 <ModulesCoverageTable />

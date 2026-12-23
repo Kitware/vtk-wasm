@@ -13,13 +13,17 @@
         "$ref": "#/definitions/feature-version-group"
       }
     },
-    "moduleStatus": {
-      "$ref": "#/definitions/module-status"
+    "moduleVersions": {
+      "type": "object",
+      "description": "First known VTK.wasm release for each module.",
+      "additionalProperties": {
+        "type": "string"
+      }
     }
   },
   "required": [
     "featureVersionGroups",
-    "moduleStatus"
+    "moduleVersions"
   ],
   "additionalProperties": false,
   "definitions": {
@@ -75,55 +79,6 @@
           }
         }
       }
-    },
-    "available-module-status": {
-      "type": "object",
-      "properties": {
-        "description": {
-          "type": "string"
-        },
-        "url": {
-          "type": "string",
-          "format": "uri-reference"
-        },
-        "version": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "const": "na"
-            }
-          ]
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "description",
-        "version"
-      ]
-    },
-    "module-status": {
-      "type": "object",
-      "properties": {
-        "available": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/definitions/available-module-status"
-          }
-        },
-        "unavailable": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "available",
-        "unavailable"
-      ],
-      "additionalProperties": false
     }
   }
 }

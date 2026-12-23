@@ -1,112 +1,12 @@
 ---
-// For each VTK module: whether VTK.wasm ships it and how many of its classes
-// can be marshalled. The class lists are read from VTK master at build time.
-import featuresData from "../data/features.json";
-
-const MARSHALLING_URL =
-  "https://raw.githubusercontent.com/Kitware/VTK/refs/heads/master/Utilities/Marshalling";
-
-// Reason codes of ignored classes that are not meant to be serialized. Those
-// classes do not count against a module's coverage.
-const NOT_APPLICABLE_REASONS = new Set([
-  "deprecated",
-  "is-internal",
-  "is-redundant",
-  "not-vtk-object",
-  "serialization-infrastructure",
-]);
-
-async function fetchText(name) {
-  const response = await fetch(`${MARSHALLING_URL}/${name}`);
-  if (!response.ok) {
-    throw new Error(`Could not fetch ${name}: ${response.status}`);
-  }
-  return response.text();
-}
-
-// "Common/Core/vtkObject.h" -> ["VTK::CommonCore", "vtkObject"]
-function parseHeader(header) {
-  const parts = header.split("/");
-  return [`VTK::${parts[0]}${parts[1]}`, parts.at(-1).replace(/\.[^.]+$/, "")];
-}
-
-const [autoList, manualList, ignoreList, ignoreReasons] = await Promise.all([
-  fetchText("VTK_MARSHALAUTO.txt"),
-  fetchText("VTK_MARSHALMANUAL.txt"),
-  fetchText("ignore.txt"),
-  fetchText("ignore_reasons.json").then(JSON.parse),
-]);
-
-// Module name -> class name -> { name, auto, manual, ignore, reason }
-const classesByModule = new Map();
-function addClasses(list, flag) {
-  const headers = list.split("\n").map((line) => line.trim());
-  for (const header of headers.filter((line) => line && !line.startsWith("#"))) {
-    const [module, name] = parseHeader(header);
-    if (!classesByModule.has(module)) {
-      classesByModule.set(module, new Map());
-    }
-    const classes = classesByModule.get(module);
-    if (!classes.has(name)) {
-      classes.set(name, { name });
-    }
-    classes.get(name)[flag] = true;
-  }
-}
-addClasses(autoList, "auto");
-addClasses(manualList, "manual");
-addClasses(ignoreList, "ignore");
-for (const [header, entry] of Object.entries(ignoreReasons.headers)) {
-  const [module, name] = parseHeader(header);
-  const ignored = classesByModule.get(module)?.get(name);
-  if (ignored?.ignore) {
-    ignored.reason = entry.reason;
-    ignored.details = [ignoreReasons.reasons[entry.reason], entry.note].filter(Boolean).join(". ");
-  }
-}
-
-function classStatus(entry) {
-  const parts = [];
-  if (entry.auto) parts.push("Auto");
-  if (entry.manual) parts.push("Manual");
-  if (entry.ignore) parts.push(entry.reason ? `Ignored · ${entry.reason}` : "Ignored");
-  return parts.join(" + ");
-}
-
-function classDetails(entry) {
-  if (!entry.ignore) return undefined;
-  return entry.details || "Not reviewed yet";
-}
-
-const availableModules = Object.entries(featuresData.moduleStatus.available).map(([name, info]) => {
-  const classes = [...(classesByModule.get(name)?.values() ?? [])].sort((a, b) =>
-    a.name.localeCompare(b.name),
-  );
-  const available = classes.filter((entry) => entry.auto || entry.manual).length;
-  const notApplicable = classes.filter(
-    (entry) => entry.ignore && NOT_APPLICABLE_REASONS.has(entry.reason),
-  ).length;
-  const applicable = classes.length - notApplicable;
-  const coverage = applicable > 0 ? Math.min(100, (100 * available) / applicable) : 100;
-  return {
-    name,
-    version: info.version,
-    status: coverage === 100 ? "Available" : "Partial",
-    coverage,
-    available,
-    applicable,
-    classes,
-  };
-});
-const unavailableModules = featuresData.moduleStatus.unavailable.map((name) => ({
-  name,
-  status: "Unavailable",
-  classes: [],
-}));
-const modules = [...availableModules, ...unavailableModules].sort((a, b) =>
-  a.name.localeCompare(b.name),
-);
+import { modules, version, revision } from "../../.api/module-coverage.json";
+import { moduleVersions } from "../data/features.json";
 ---
+
+<p>
+  Coverage for the latest wasm32 development bundle,
+  <a href={`https://github.com/Kitware/VTK/tree/${revision}`}>VTK {version}</a>.
+</p>
 
 <input
   type="search"
@@ -115,11 +15,17 @@ const modules = [...availableModules, ...unavailableModules].sort((a, b) =>
   aria-label="Search modules and classes"
 />
 
+<div class="mode-filters" role="group" aria-label="Filter by serialization mode">
+  {["Auto", "Manual", "Ignored"].map((mode) => (
+    <button type="button" aria-pressed="false" value={mode}>{mode}</button>
+  ))}
+</div>
+
 <table class="module-coverage">
   <thead>
     <tr>
       <th>Module</th>
-      <th>Version</th>
+      <th>First release</th>
       <th>Status</th>
       <th>Classes available</th>
     </tr>
@@ -129,28 +35,34 @@ const modules = [...availableModules, ...unavailableModules].sort((a, b) =>
       modules.map((module) => (
         <tr data-name={module.name.toLowerCase()}>
           <td>{module.name}</td>
-          <td>{module.version ?? "—"}</td>
+          <td>{moduleVersions[module.name] ?? "—"}</td>
           <td>{module.status}</td>
           <td>
             {module.classes.length > 0 ? (
               <details>
                 <summary>
-                  <span class="coverage-bar" style={`--coverage: ${module.coverage}%`}>
-                    {module.coverage.toFixed(1)}% · {module.available} / {module.applicable}
+                  <span class="coverage-bar" style={`--coverage: ${module.percent}%`}>
+                    {module.applicable ? `${module.percent.toFixed(1)}% · ` : ""}
+                    {module.available} / {module.applicable}
                   </span>
                 </summary>
                 <table class="class-list">
                   <tbody>
-                    {module.classes.map((entry) => (
-                      <tr data-name={entry.name.toLowerCase()}>
+                    {module.classes.map((entry) => {
+                      const mode = entry.mode ?? (entry.available ? "Available" : "Ignored");
+                      return <tr data-name={entry.name.toLowerCase()} data-mode={mode}>
                         <td>
                           <a href={`https://vtk.org/doc/nightly/html/class${entry.name}.html`}>
                             {entry.name}
                           </a>
                         </td>
-                        <td title={classDetails(entry)}>{classStatus(entry)}</td>
-                      </tr>
-                    ))}
+                        <td title={entry.details}>
+                          {mode}
+                          {entry.mode && !entry.available && " · Unavailable"}
+                          {entry.reason && ` · ${entry.reason}`}
+                        </td>
+                      </tr>;
+                    })}
                   </tbody>
                 </table>
               </details>
@@ -172,19 +84,20 @@ const modules = [...availableModules, ...unavailableModules].sort((a, b) =>
   const empty = document.querySelector(".module-search-empty");
   const rows = [...document.querySelectorAll(".module-coverage > tbody > tr")];
 
-  search.addEventListener("input", () => {
+  const buttons = [...document.querySelectorAll(".mode-filters button")];
+  function filterRows() {
+    const modes = buttons.filter((b) => b.ariaPressed === "true").map((b) => b.value);
     const query = search.value.trim().toLowerCase();
     let shown = 0;
     for (const row of rows) {
       const classRows = [...row.querySelectorAll(".class-list tr")];
       const moduleMatches = row.dataset.name.includes(query);
-      const matchingClasses = classRows.filter((classRow) => classRow.dataset.name.includes(query));
-      const byClass = query !== "" && !moduleMatches && matchingClasses.length > 0;
-
-      row.hidden = !moduleMatches && !byClass;
       for (const classRow of classRows) {
-        classRow.hidden = byClass && !matchingClasses.includes(classRow);
+        classRow.hidden = (!moduleMatches && !classRow.dataset.name.includes(query)) ||
+          (modes.length > 0 && !modes.includes(classRow.dataset.mode));
       }
+      const byClass = !moduleMatches || modes.length > 0;
+      row.hidden = byClass && !classRows.some((c) => !c.hidden);
       const details = row.querySelector("details");
       if (details) {
         details.open = byClass;
@@ -192,10 +105,21 @@ const modules = [...availableModules, ...unavailableModules].sort((a, b) =>
       shown += row.hidden ? 0 : 1;
     }
     empty.hidden = shown > 0;
-  });
+  }
+  search.addEventListener("input", filterRows);
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      button.ariaPressed = String(button.ariaPressed !== "true");
+      filterRows();
+    });
+  }
 </script>
 
 <style>
+  /* Let Starlight use the full space between the navigation and the page outline. */
+  :global(:root:has(.module-coverage)) {
+    --sl-content-width: 100vw;
+  }
   .module-search {
     width: 100%;
     padding: 0.5rem 0.75rem;
@@ -207,6 +131,22 @@ const modules = [...availableModules, ...unavailableModules].sort((a, b) =>
   .module-coverage {
     display: table;
     width: 100%;
+  }
+  @media (max-width: 84rem) {
+    .module-coverage {
+      display: block;
+      overflow-x: auto;
+    }
+  }
+  .module-coverage > thead th {
+    white-space: nowrap;
+  }
+  .module-coverage > thead th:last-child {
+    width: 48%;
+  }
+  .module-coverage > tbody > tr > td:first-child {
+    overflow-wrap: anywhere;
+    min-width: 12rem;
   }
   .module-coverage tr[hidden] {
     display: none;
@@ -227,8 +167,29 @@ const modules = [...availableModules, ...unavailableModules].sort((a, b) =>
     );
   }
   .class-list {
-    display: table;
+    display: block;
     width: 100%;
+    contain: inline-size;
+    overflow-wrap: anywhere;
     font-size: var(--sl-text-sm);
+  }
+  .mode-filters button { cursor: pointer; border: 1px solid; border-radius: 1rem; padding: 0.2rem 0.8rem; color: inherit; background: transparent; }
+  .mode-filters button[aria-pressed="true"] { background: var(--sl-color-text); color: var(--sl-color-bg); }
+  .class-list tbody {
+    display: block;
+  }
+  .class-list tr {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.75rem;
+    padding-block: 0.5rem;
+  }
+  .class-list td {
+    flex: 1 1 8rem;
+    margin: 0;
+    padding: 0;
+  }
+  .class-list td:first-child {
+    flex: 2 1 13rem;
   }
 </style>
