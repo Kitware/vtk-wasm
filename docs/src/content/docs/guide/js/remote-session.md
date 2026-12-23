@@ -26,7 +26,7 @@ The example below runs in this HTML page:
 
 ## Wire up the network
 
-The session does not know how to reach your server. Give it three async functions through [`bindNetwork`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#bindnetwork), one each for state, blobs and status. It calls them when it needs data:
+The session does not know how to reach your server. Give it three async functions through [`bindNetwork`](/vtk-wasm/api/kitware/vtk-wasm/classes/remotesession/#bindnetwork), one each for state, blobs and status. It calls them when it needs data:
 
 ```js
 remote.bindNetwork(fetchState, fetchHash, fetchStatus);
@@ -150,7 +150,7 @@ await remote.updateAsync(RENDER_WINDOW_ID);
 
 ## Bring your own canvas
 
-The session never creates, moves or removes canvas elements. Create a `<canvas>` and attach it to a render window with [`bindCanvas`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#bindcanvas), passing the element or the `id` of a canvas in the page:
+The session never creates, moves or removes canvas elements. Create a `<canvas>` and attach it to a render window with [`bindCanvas`](/vtk-wasm/api/kitware/vtk-wasm/classes/remotesession/#bindcanvas), passing the element or the `id` of a canvas in the page:
 
 ```js
 const canvas = document.createElement("canvas");
@@ -161,25 +161,25 @@ remote.setSizeAsync(renderWindowId, 800, 600);       // size the canvas + render
 
 A canvas passed as an element needs no `id` and does not have to be in the document, which suits off-screen or framework-managed canvases. Builds without emscripten's `specialHTMLTargets` are the exception: there the canvas needs an `id`.
 
-[`unbindCanvas`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#unbindcanvas) removes the event listeners and the binding, and leaves the element in place.
+[`unbindCanvas`](/vtk-wasm/api/kitware/vtk-wasm/classes/remotesession/#unbindcanvas) removes the event listeners and the binding, and leaves the element in place.
 
 ## Drive updates
 
-[`updateAsync`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#updateasync) fetches the render window's latest state from the server and renders it.
+[`updateAsync`](/vtk-wasm/api/kitware/vtk-wasm/classes/remotesession/#updateasync) fetches the render window's latest state from the server and renders it.
 
 ```js
 await remote.updateAsync(renderWindowId);
 ```
 
-To show download progress, as counts of states and blobs, register a callback with [`addProgressCallback`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#addprogresscallback). It returns a function that removes the callback.
+To show download progress, as counts of states and blobs, register a callback with [`addProgressCallback`](/vtk-wasm/api/kitware/vtk-wasm/classes/remotesession/#addprogresscallback). It returns a function that removes the callback.
 
 ## Reading state
 
-After an update, [`getState`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#getstate) and [`getStateValue`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#getstatevalue) read an object's state without asking the server.
+After an update, [`getState`](/vtk-wasm/api/kitware/vtk-wasm/classes/remotesession/#getstate) and [`getStateValue`](/vtk-wasm/api/kitware/vtk-wasm/classes/remotesession/#getstatevalue) read an object's state without asking the server.
 
 ## Objects are owned by the server
 
-The server creates and deletes the objects, so the client cannot. [`getVtkObject(id)`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#getvtkobject), also available as `remote.vtk.getVtkObject(id)`, returns a proxy that controls an existing object. Constructors such as `remote.vtk.vtkActor()` and `$delete()` only log a warning and return `undefined` or `false`. Add or remove objects on the server, then call [`updateAsync`](#drive-updates).
+The server creates and deletes the objects, so the client cannot. [`getVtkObject(id)`](/vtk-wasm/api/kitware/vtk-wasm/classes/remotesession/#getvtkobject), also available as `remote.vtk.getVtkObject(id)`, returns a proxy that controls an existing object. Constructors such as `remote.vtk.vtkActor()` and `$delete()` only log a warning and return `undefined` or `false`. Add or remove objects on the server, then call [`updateAsync`](#drive-updates).
 
 ```js
 const actor = remote.getVtkObject(actorId); // ✅ control an existing object
@@ -191,4 +191,4 @@ actor.$delete();                             // ⚠️ warns, returns false
 
 ## Cleaning up
 
-[`remote.dispose()`](/vtk-wasm/api/vtk-wasm/kitware/vtk-wasm/classes/remotesession/#dispose) frees the C++ session and removes the event listeners from your canvases, leaving the canvases in place. It also works with `using`, as [standalone sessions](/vtk-wasm/guide/js/standalone-session/#cleaning-up) do.
+[`remote.dispose()`](/vtk-wasm/api/kitware/vtk-wasm/classes/remotesession/#dispose) frees the C++ session and removes the event listeners from your canvases, leaving the canvases in place. It also works with `using`, as [standalone sessions](/vtk-wasm/guide/js/standalone-session/#cleaning-up) do.

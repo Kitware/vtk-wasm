@@ -27,7 +27,7 @@
     "docs:api": "node docs/scripts/prepare-api.mjs",
     "docs:build": "npm run build && npm run build:example:simple-app && npm run build:example:wave-app-ts && npm run docs:api && astro build --root docs",
     "docs:dev": "npm run docs:api && astro dev --root docs",
-    "docs:clean": "rimraf docs/dist docs/.astro docs/.api docs/src/content/docs/api",
+    "docs:clean": "rimraf docs/dist docs/.astro docs/.api docs/src/content/docs/api/kitware docs/src/content/docs/api/vtk docs/src/content/docs/api/vtk-wasm",
     "docs:preview": "astro preview --root docs",
     "format": "prettier .  --write",
     "lint": "eslint --fix src",

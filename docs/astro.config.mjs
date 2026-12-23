@@ -23,7 +23,29 @@ const [wasmTypeDoc, wasmTypeDocSidebar] = createStarlightTypeDocPlugin();
 export default defineConfig({
   site: "https://kitware.github.io",
   base: "/vtk-wasm",
+  redirects: {
+    "/api/vtk-wasm/": "/vtk-wasm/api/",
+    "/api/vtk-wasm/readme/": "/vtk-wasm/api/",
+    "/api/vtk-wasm/kitware/vtk-wasm/": "/vtk-wasm/api/kitware/vtk-wasm/",
+    "/api/vtk-wasm/kitware/vtk-wasm/viewer/": "/vtk-wasm/api/kitware/vtk-wasm/viewer/",
+    ...Object.fromEntries(
+      vtkChannels.map(({ id }) => [`/api/vtk/${id}/readme/`, `/vtk-wasm/api/vtk/${id}/`]),
+    ),
+  },
   integrations: [
+    {
+      name: "vtk-release-api-fallback",
+      hooks: {
+        "astro:config:setup": ({ injectRoute }) => {
+          if (!vtkVersions.release) {
+            injectRoute({
+              pattern: "/api/vtk/release/",
+              entrypoint: fromHere("./src/api/vtk-release.astro"),
+            });
+          }
+        },
+      },
+    },
     starlight({
       title: "VTK.wasm",
       description: "Guides and documentation around VTK.wasm",
@@ -63,10 +85,14 @@ gtag('config', 'G-LLSX9WG6YK');`,
         wasmTypeDoc({
           entryPoints: [fromHere("../types/index.d.ts"), fromHere("../types/viewer.d.ts")],
           tsconfig: fromHere("../tsconfig.json"),
-          output: "api/vtk-wasm",
-          // Without a readme, starlight-typedoc drops the module overview pages
-          // that the generated index links to.
-          typeDoc: { readme: fromHere("./src/api/vtk-wasm.md") },
+          output: "api/kitware",
+          // Keep the readme so starlight-typedoc retains the module overview pages.
+          typeDoc: {
+            entryFileName: "index",
+            excludeScopesInPaths: true,
+            mergeReadme: true,
+            readme: fromHere("./src/api/vtk-wasm.md"),
+          },
           sidebar: { label: "vtk-wasm API" },
         }),
         // The VTK classes are left out of the sidebar: ~1,700 entries rendered
@@ -78,6 +104,7 @@ gtag('config', 'G-LLSX9WG6YK');`,
             tsconfig: fromHere("./tsconfig.vtk-api.json"),
             output: `api/vtk/${id}`,
             typeDoc: {
+              entryFileName: "index",
               name: `VTK ${version} (${label})`,
               // Every class is "defined in" the same generated file.
               disableSources: true,
@@ -127,10 +154,11 @@ gtag('config', 'G-LLSX9WG6YK');`,
         {
           label: "API",
           items: [
+            { label: "API reference", link: "/api/" },
             wasmTypeDocSidebar,
             ...vtkChannels.map(({ id, label, version }) => ({
               label: `VTK classes, ${label} (${version})`,
-              link: `/api/vtk/${id}/readme/`,
+              link: `/api/vtk/${id}/`,
             })),
           ],
         },

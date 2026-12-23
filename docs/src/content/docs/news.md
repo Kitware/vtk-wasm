@@ -715,7 +715,7 @@ The CMake cache is now seeded to speed up build system configuration. This reduc
 
 __August 10, 2026__
 
-You can now manipulate vtkDataArray contents by accessing a view of the memory as a JS typed array. See [vtk/vtk!13532](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/13532) for details and the [TypedArrayInterface](https://kitware.github.io/vtk-wasm/api/@kitware/vtk-wasm/interfaces/TypedArrayInterface.html) documentation.
+You can now manipulate vtkDataArray contents by accessing a view of the memory as a JS typed array. See [vtk/vtk!13532](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/13532) for details and the [TypedArrayInterface](/vtk-wasm/api/kitware/vtk-wasm/interfaces/typedarrayinterface/) documentation.
 
 ### Introduce CMake presets for building VTK.wasm libraries
 

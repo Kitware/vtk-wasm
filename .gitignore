@@ -1,7 +1,9 @@
 node_modules
 docs/.astro
 docs/.api
-docs/src/content/docs/api
+docs/src/content/docs/api/kitware/
+docs/src/content/docs/api/vtk/
+docs/src/content/docs/api/vtk-wasm/
 docs/public/demo/camera-guide-app-ts
 docs/public/demo/simple-app
 docs/public/demo/key-symbols-ts
