@@ -45,7 +45,8 @@
 // branded as a vtkMapper", instead of the structural interface. Return
 // positions keep the full structural interface for proper member typing.
 
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 
@@ -528,7 +529,11 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  process.stderr.write(`${err?.stack || err}\n`);
-  process.exit(1);
-});
+export { generate, manifestsFromBundle, readBundleAsync };
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    process.stderr.write(`${err?.stack || err}\n`);
+    process.exit(1);
+  });
+}
