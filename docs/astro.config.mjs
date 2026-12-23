@@ -141,6 +141,7 @@ gtag('config', 'G-LLSX9WG6YK');`,
             { label: "Module Availability", link: "/roadmap/modules/" },
           ],
         },
+        { label: "Try", link: "/playground/" },
         { label: "News", link: "/news/" },
         { label: "Downloads", link: "/downloads/" },
         {

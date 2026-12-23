@@ -1,0 +1,71 @@
+---
+import { Image } from "astro:assets";
+import logo from "../assets/logo.svg";
+import "../styles/playground.css";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const demos = [
+  ["superquadric", "Shape a Superquadric"],
+  ["inspect", "Inspect a VTK Object"],
+  ["metaballs", "Make Metaballs"],
+  ["dodecahedron", "Light a Dodecahedron"],
+  ["load-mesh", "Load a Mesh from a URL"],
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Edit and run VTK.wasm examples in your browser." />
+    <link rel="icon" href={`${base}/logos/favicon-32x32.png`} />
+    <title>Playground | VTK.wasm</title>
+  </head>
+  <body>
+    <header class="toolbar">
+      <a href={`${base}/`}><Image src={logo} alt="VTK.wasm documentation" height={30} widths={[]} /></a>
+      <label for="demo">Demo</label>
+      <select id="demo" data-root={`${base}/demo/playground/`}>
+        {demos.map(([id, name]) => <option value={id}>{name}</option>)}
+      </select>
+      <button id="run" type="button" disabled>Run</button>
+      <button id="reset" type="button" disabled>Reset</button>
+      <label for="theme">Theme</label>
+      <select id="theme">
+        <option value="auto">System</option>
+        <option value="light">GitHub Light</option>
+        <option value="dark">GitHub Dark</option>
+      </select>
+      <div class="toolbar-status">
+        <span id="busy" aria-hidden="true"></span>
+        <span id="status" role="status">Loading demo…</span>
+      </div>
+    </header>
+    <main class="workspace">
+      <section class="pane source" aria-label="Source code">
+        <div class="file-tabs" role="tablist" aria-label="Source files">
+          <button type="button" id="tab-html" role="tab" aria-controls="editor" aria-selected="false" tabindex="-1" data-file="index.html">HTML</button>
+          <button type="button" id="tab-js" role="tab" aria-controls="editor" aria-selected="true" data-file="main.js">JS</button>
+          <button type="button" id="tab-css" role="tab" aria-controls="editor" aria-selected="false" tabindex="-1" data-file="style.css">CSS</button>
+        </div>
+        <div id="editor" role="tabpanel" aria-labelledby="tab-js"></div>
+      </section>
+      <section class="pane results" aria-label="Results">
+        <div class="pane-heading">
+          <h2>Preview</h2>
+        </div>
+        <div id="preview" aria-busy="true"></div>
+        <div class="pane-heading">
+          <h2 id="console-label">Console</h2>
+          <button id="clear" type="button">Clear</button>
+        </div>
+        <div id="console" role="log" aria-labelledby="console-label" tabindex="0"></div>
+      </section>
+    </main>
+    <noscript>The playground requires JavaScript.</noscript>
+    <script>
+      import "../playground/playground.js";
+    </script>
+  </body>
+</html>

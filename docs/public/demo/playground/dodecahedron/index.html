@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Light a Dodecahedron</title>
+    <link rel="stylesheet" href="./style.css">
+    <script src="https://unpkg.com/@kitware/vtk-wasm@3.0.6/vtk-umd.js"></script>
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body>
+    <canvas id="view" aria-label="Lit dodecahedron" tabindex="0"></canvas>
+    <div class="renderer-overlay">
+      <div class="renderer-toggle" role="group" aria-label="Rendering backend">
+        <button type="button" data-rendering="webgpu" aria-pressed="false" disabled>WebGPU</button>
+        <button type="button" data-rendering="webgl" aria-pressed="false" disabled>WebGL2</button>
+      </div>
+      <p id="renderer-status" role="status" hidden></p>
+    </div>
+  </body>
+</html>

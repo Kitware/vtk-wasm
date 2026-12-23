@@ -1,0 +1,13 @@
+body {
+  margin: 1rem;
+  background: #141c29;
+  color: #eff3f9;
+  font-family: system-ui, sans-serif;
+}
+
+h1 { font-size: 1rem; }
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,62 @@
+body {
+  margin: 0;
+  background: #141c29;
+}
+
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  touch-action: none;
+}
+
+.renderer-overlay {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+  max-width: calc(100vw - 24px);
+  color: #eef1f8;
+  font: 13px system-ui, sans-serif;
+}
+
+.renderer-toggle {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #445066;
+  border-radius: 8px;
+  background: #141c29e6;
+}
+
+.renderer-toggle button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.renderer-toggle button[aria-pressed="true"] {
+  background: #c78af2;
+  color: #141c29;
+}
+
+.renderer-toggle button:focus-visible {
+  outline: 2px solid #eef1f8;
+  outline-offset: 2px;
+}
+
+.renderer-toggle button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#renderer-status {
+  margin: 8px 0 0;
+  padding: 8px;
+  border-radius: 4px;
+  background: #141c29e6;
+}
