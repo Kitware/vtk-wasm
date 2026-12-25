@@ -4,6 +4,7 @@
 // `endregion <name>` comments (`#` or `//`).
 import path from "node:path";
 import { Code } from "@astrojs/starlight/components";
+import { snippet } from "./snippet.js";
 
 interface Props {
   /** Path from the repository root, e.g. `examples/trame/simple/cone.py`. */
@@ -16,39 +17,8 @@ interface Props {
   lang?: string;
 }
 
-const sources = import.meta.glob(
-  [
-    "../../../examples/**/*.{py,cpp,txt,html,js,ts,json,css}",
-    "../../public/demo/*.{html,js}",
-    "../../public/demo/cpp-app-1/*.html",
-    "!**/{node_modules,build,dist}/**",
-  ],
-  { query: "?raw", import: "default", eager: true },
-);
-const sourcesByRepoPath = Object.fromEntries(
-  Object.entries(sources).map(([key, text]) => [path.posix.join("docs/src/components", key), text]),
-);
-
 const { file, region, title, lang } = Astro.props;
-const source = sourcesByRepoPath[file];
-if (source === undefined) {
-  throw new Error(`Snippet: no such file ${file}`);
-}
-
-let code = source.replace(/\n$/, "");
-if (region) {
-  const lines = code.split("\n");
-  const marker = (kind) => new RegExp(`^\\s*(#|//)\\s*${kind}\\s+${region}\\s*$`);
-  const start = lines.findIndex((line) => marker("region").test(line));
-  const end = lines.findIndex((line) => marker("endregion").test(line));
-  if (start === -1 || end < start) {
-    throw new Error(`Snippet: no region "${region}" in ${file}`);
-  }
-  const body = lines.slice(start + 1, end);
-  const indent = Math.min(...body.filter((line) => line.trim()).map((line) => line.search(/\S/)));
-  code = body.map((line) => line.slice(indent)).join("\n");
-}
-
+const code = snippet(file, region);
 const name = path.posix.basename(file);
 const extension = path.posix.extname(file).slice(1);
 const languages = { py: "python", txt: "text", mjs: "js" };

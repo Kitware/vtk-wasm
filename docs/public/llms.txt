@@ -1,0 +1,55 @@
+# VTK.wasm
+
+> VTK.wasm runs C++ VTK in the browser through WebAssembly. For JavaScript and TypeScript, use `@kitware/vtk-wasm`. Its API is distinct from vtk.js, Pythonic VTK, and native C++ VTK.
+
+For a standalone app, use the session's `vtk` namespace. Given a bundle URL, create a pipeline like this:
+
+```js
+import { loadAsync } from "@kitware/vtk-wasm";
+
+const runtime = await loadAsync({ url: bundleURL });
+const session = runtime.createStandaloneSession();
+const vtk = session.vtk;
+const cone = vtk.vtkConeSource({ resolution: 32 });
+const mapper = vtk.vtkPolyDataMapper();
+mapper.setInputConnection(cone.getOutputPort());
+```
+
+- Unlike vtk.js, use the session's factories, not `vtkConeSource.newInstance()` or imports from `@kitware/vtk.js`.
+- Unlike Pythonic VTK, pass a JavaScript options object, not keyword arguments such as `resolution=32`. Connect filters with methods, not the `>>` operator.
+- Unlike native C++, use JavaScript proxies and camelCase methods, not `vtkNew`, `::New()`, or `SetInputConnection()`.
+- Register the canvas with `session.registerCanvas`, await `renderWindow.render()`, and call `session.dispose()` when the app no longer needs the scene.
+- Verify classes and methods against the exact bundle the app loads. Generate TypeScript declarations from that bundle. Do not assume every native VTK method is available.
+
+## JavaScript and TypeScript guides (Markdown)
+
+- [Load VTK.wasm](https://kitware.github.io/vtk-wasm/markdown/guide/js/loading.md): Choose a bundle and configure the runtime.
+- [Integration](https://kitware.github.io/vtk-wasm/markdown/guide/js/integration.md): Use a bundler or load the `vtkwasm` global with a script tag.
+- [Primer](https://kitware.github.io/vtk-wasm/markdown/guide/js/primer.md): Inspect proxies, connect a pipeline, and render into a canvas.
+- [Standalone sessions](https://kitware.github.io/vtk-wasm/markdown/guide/js/standalone-session.md): Manage browser-owned objects and release C++ memory.
+- [TypeScript](https://kitware.github.io/vtk-wasm/markdown/guide/js/typescript.md): Generate declarations with `vtk-wasm gen-types`.
+
+## API reference
+
+- [Package API](https://kitware.github.io/vtk-wasm/markdown/api/kitware/vtk-wasm.md): Runtime, sessions, and loading options.
+- [Viewer API](https://kitware.github.io/vtk-wasm/markdown/api/kitware/vtk-wasm/viewer.md): Display exported scenes.
+- [Latest release classes](https://kitware.github.io/vtk-wasm/api/vtk/release/): Check whether the release provides type manifests.
+- [Development classes](https://kitware.github.io/vtk-wasm/markdown/api/vtk/dev.md): Follow a class link for its properties and methods, e.g. [vtkConeSource](https://kitware.github.io/vtk-wasm/markdown/api/vtk/dev/interfaces/vtkconesource.md).
+- [Module coverage](https://kitware.github.io/vtk-wasm/roadmap/modules/): Check development bundle coverage by module or class.
+
+## Runnable examples
+
+- [Playground](https://kitware.github.io/vtk-wasm/playground/): Edit and run examples. Each HTML page below loads its CSS, the `vtkwasm` global, and the JavaScript module.
+- [Shape a superquadric](https://kitware.github.io/vtk-wasm/demo/playground/superquadric/index.html): [JavaScript](https://kitware.github.io/vtk-wasm/demo/playground/superquadric/main.js) for interactive geometry.
+- [Inspect a VTK object](https://kitware.github.io/vtk-wasm/demo/playground/inspect/index.html): [JavaScript](https://kitware.github.io/vtk-wasm/demo/playground/inspect/main.js) for examining proxies.
+- [Make metaballs](https://kitware.github.io/vtk-wasm/demo/playground/metaballs/index.html): [JavaScript](https://kitware.github.io/vtk-wasm/demo/playground/metaballs/main.js) for contouring a scalar field.
+- [Light a dodecahedron](https://kitware.github.io/vtk-wasm/demo/playground/dodecahedron/index.html): [JavaScript](https://kitware.github.io/vtk-wasm/demo/playground/dodecahedron/main.js) for switching between WebGL and WebGPU.
+- [Load a mesh](https://kitware.github.io/vtk-wasm/demo/playground/load-mesh/index.html): [JavaScript](https://kitware.github.io/vtk-wasm/demo/playground/load-mesh/main.js) for fetching and rendering a `.vtp` file.
+
+## Optional
+
+- [Viewer](https://kitware.github.io/vtk-wasm/markdown/guide/viewer.md): Embed an exported VTK scene.
+- [Remote sessions](https://kitware.github.io/vtk-wasm/markdown/guide/js/remote-session.md): Synchronize server-owned objects instead of creating them locally.
+- [trame](https://kitware.github.io/vtk-wasm/markdown/guide/trame.md): Use Python on the server with browser-side rendering.
+- [C++](https://kitware.github.io/vtk-wasm/markdown/guide/cpp.md): Compile native VTK code to WebAssembly instead of using the JavaScript bindings.
+- [Source repository](https://github.com/Kitware/vtk-wasm): Browse the implementation and example applications.

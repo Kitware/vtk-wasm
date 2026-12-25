@@ -175,6 +175,7 @@ gtag('config', 'G-LLSX9WG6YK');`,
         {
           label: "Resources",
           items: [
+            { label: "AI agent index (llms.txt)", link: "/llms.txt" },
             { label: "Blogs", link: "https://www.kitware.com/blog/" },
             { label: "Issue Tracker", link: "https://github.com/Kitware/vtk-wasm/issues" },
             { label: "Webinars", link: "https://www.kitware.com/webinars/" },

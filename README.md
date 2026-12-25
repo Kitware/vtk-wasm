@@ -4,6 +4,8 @@ JavaScript bindings for loading and driving [VTK](https://www.vtk.org) compiled 
 
 **Full documentation, guides, and API reference:** https://kitware.github.io/vtk-wasm/
 
+[Documentation index for AI agents (llms.txt)](https://kitware.github.io/vtk-wasm/llms.txt)
+
 ## Usage
 
 Install the package:
