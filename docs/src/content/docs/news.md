@@ -7,6 +7,72 @@ tableOfContents:
 
 ## December 2026
 
+### Render directly into a shared WebGPU texture
+
+__December 28, 2026__
+
+You can now attach a `vtkWebGPUSharedTexture` to `vtkWebGPURenderWindow` as its color attachment, so rendering goes straight into shared memory instead of requiring a copy after each frame. IOSurface, DXGI shared handles and Vulkan opaque file descriptors are supported, and `CopyFromRenderWindow()` remains available when you need it. See [vtk/vtk!14296](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14296) for details.
+
+### Fix infinite recursion when object factory overrides are set
+
+__December 28, 2026__
+
+`vtkOverrideInformation` and `vtkOverrideInformationCollection` now construct themselves directly instead of going back through the object factory. Previously, builds with `VTK_ALL_NEW_OBJECT_FACTORY` enabled exhausted the stack on the first object created once any factory preference, such as a rendering backend override, was set. See [vtk/vtk!14304](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14304) for details.
+
+### Render shadows with the WebGPU backend
+
+__December 27, 2026__
+
+You can now turn on shadows in the WebGPU backend with `vtkRenderer::SetUseShadows(true)`, including tinted shadows cast by translucent actors, and tune the map size with `vtkWebGPURenderer::SetShadowMapResolution()`. `vtkShadowMapPass` and `vtkShadowMapBakerPass` now live in _RenderingCore_ and pick the implementation for the backend in use, so the same pass chains and Python imports work with either backend. See [vtk/vtk!14228](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14228) for details.
+
+### Fix lighting of very large triangles in the WebGPU backend
+
+__December 24, 2026__
+
+The WebGPU backend now renders surfaces without normals whose coordinates are around 1e20. The WGSL and Slang shaders scale each edge vector by its largest component before normalizing it, so computing face normals no longer overflows single precision and produces NaN. See [vtk/vtk!14263](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14263) for details.
+
+### Fix edge flag rendering with coincident points in the Slang-based WebGPU backend
+
+__December 23, 2026__
+
+The WebGPU backend now honors edge flags on cells with coincident points when shaders are compiled through Slang, matching the behavior of the WGSL path. See [vtk/vtk!14281](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14281) for details.
+
+### Fix width of non-horizontal 2D lines in the webgpu backend
+
+__December 22, 2026__
+
+`vtkWebGPUPolyDataMapper2D` now widens each line segment perpendicular to its direction, so vertical lines are visible and diagonal lines have the correct width. Previously, segments were always widened along the y axis, which made vertical lines disappear entirely. See [vtk/vtk!14245](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14245) for details.
+
+### Fix serialization code generation for more property and method kinds
+
+__December 22, 2026__
+
+The serialization code generator now skips collection-like and out-parameter-only object properties instead of emitting code that fails to build, and it correctly handles operators and expression-based size hints. You can now serialize `vtkBoundedPlanePointPlacer`, `vtkClosedSurfacePointPlacer` and `vtkEvent` from _InteractionWidgets_. See [vtk/vtk!14217](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14217) for details.
+
+### Customize WebGPU volume ray casting with Slang hooks
+
+__December 21, 2026__
+
+You can now customize `vtkWebGPUVolumeRayCastMapper` shading by selecting a Slang type that implements SlangKit's `IVolumeShaderHooks` through `vtkWebGPUShaderProperty`, letting you clip, recolor or relight volume samples without rewriting the shader. The type's fields become fragment custom uniforms named `hooks.<field>`, and a hook that fails to compile or bind is reported once while the default shading draws the volume in the same frame. See [vtk/vtk!14219](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14219) for details.
+
+### Fix edge flags after coincident points are removed from polygons
+
+__December 21, 2026__
+
+Boundary edges now take their visibility flag from the edge's actual start point after repeated polygon points are dropped during ear-clipping, so hidden edges no longer appear and visible edges no longer vanish. The fix applies to `vtkOpenGLIndexBufferObject` and `vtkCellGraphicsPrimitiveMap` as well as the WebGPU triangle-edge compute shader path. See [vtk/vtk!14249](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14249) for details.
+
+### Fix hardware selection and picking in the webgpu backend
+
+__December 21, 2026__
+
+Hardware selection with the webgpu backend now renders the current scene into a dedicated offscreen frame instead of reusing the last displayed one, so visibility and pickability changes take effect immediately when you call `vtkHardwareSelector::Select()`. Non-pickable blocks no longer occlude pickable ones, cell picks honor the array set through `vtkCompositePolyDataMapper::SetCompositeIdArrayName()`, point picking on composite data respects occluding surfaces and the larger of the actor's point size and selection point size, and `vtkDataSetMapper` now displays the extracted cells when an area selection changes its input. See [vtk/vtk!14207](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14207) for details.
+
+### Composite QVTKWebGPUWidget into Qt instead of using a native window
+
+__December 21, 2026__
+
+`QVTKWebGPUWidget` now renders offscreen and lets Qt composite the result, so it behaves like `QVTKOpenGLNativeWidget` and no longer forces its ancestors and siblings to become native windows. You can now place it in a `QMainWindow`, `QScrollArea` or `QMdiArea`, overlay sibling widgets on top of it, and build _GUISupportQtWebGPU_ against Qt 5 or on X11; with Qt 6.7 or newer the widget derives from `QRhiWidget` and shares the rendered texture with Qt on the GPU where the platform allows. See [vtk/vtk!14160](https://gitlab.kitware.com/vtk/vtk/-/merge_requests/14160) for details.
+
 ### Defer render window resizes requested during a frame in the webgpu backend
 
 __December 20, 2026__
